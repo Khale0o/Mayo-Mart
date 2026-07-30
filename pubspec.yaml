@@ -1,0 +1,44 @@
+name: city_runner_workspace
+description: Development tooling for the City Runner Flutter workspace.
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+workspace:
+  - apps/customer_app
+  - apps/runner_app
+  - packages/mobile_core
+  - packages/mobile_design_system
+  - packages/api_client
+
+dev_dependencies:
+  melos: ^7.0.0
+
+melos:
+  scripts:
+    format:
+      description: Format all Dart sources.
+      run: dart format lib test
+      exec:
+        concurrency: 1
+
+    format:check:
+      description: Verify Dart formatting.
+      run: dart format --output=none --set-exit-if-changed lib test
+      exec:
+        concurrency: 1
+
+    analyze:
+      description: Analyze every Flutter package.
+      run: flutter analyze
+      exec:
+        concurrency: 1
+
+    test:
+      description: Run tests in packages that contain a test directory.
+      run: flutter test
+      exec:
+        concurrency: 1
+      packageFilters:
+        dirExists: test

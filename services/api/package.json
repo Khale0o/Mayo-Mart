@@ -1,0 +1,50 @@
+{
+  "name": "@city-runner/api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "corepack pnpm db:generate && nest build",
+    "lint": "eslint \"{src,test}/**/*.ts\" --ignore-pattern \"src/generated/**\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "jest --runInBand",
+    "db:format": "prisma format --config prisma.config.ts",
+    "db:generate": "prisma generate --config prisma.config.ts",
+    "db:migrate:create": "prisma migrate dev --create-only --config prisma.config.ts",
+    "db:migrate:deploy": "prisma migrate deploy --config prisma.config.ts",
+    "db:reset": "prisma migrate reset --force --config prisma.config.ts",
+    "db:test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --config jest.database.config.cjs --runInBand",
+    "db:validate": "prisma validate --config prisma.config.ts",
+    "start": "node dist/main.js",
+    "start:dev": "nest start --watch"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@prisma/adapter-pg": "^7.9.1",
+    "@prisma/client": "^7.9.1",
+    "class-transformer": "^0.5.0",
+    "class-validator": "^0.14.0",
+    "dotenv": "^17.4.2",
+    "firebase-admin": "^14.2.0",
+    "joi": "^18.0.0",
+    "nestjs-pino": "^4.0.0",
+    "pg": "^8.0.0",
+    "pino": "^9.0.0",
+    "pino-http": "^10.0.0",
+    "redis": "^5.0.0",
+    "reflect-metadata": "^0.2.0",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "@city-runner/eslint-config": "workspace:*",
+    "@city-runner/tsconfig": "workspace:*",
+    "@nestjs/cli": "^11.0.0",
+    "@nestjs/testing": "^11.1.28",
+    "@types/pg": "^8.0.0",
+    "@types/supertest": "^7.2.1",
+    "prisma": "^7.9.1",
+    "supertest": "^7.2.2"
+  }
+}

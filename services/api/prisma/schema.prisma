@@ -1,0 +1,199 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  CUSTOMER
+  RUNNER
+  DISPATCHER
+  SUPPORT
+  FINANCE
+  ADMIN
+  SUPER_ADMIN
+
+  @@map("user_role")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+
+  @@map("user_status")
+}
+
+enum AuthProvider {
+  FIREBASE
+
+  @@map("auth_provider")
+}
+
+enum RunnerApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+
+  @@map("runner_approval_status")
+}
+
+enum RunnerAvailabilityStatus {
+  OFFLINE
+  ONLINE
+  BUSY
+
+  @@map("runner_availability_status")
+}
+
+enum VehicleType {
+  BICYCLE
+  MOTORCYCLE
+  CAR
+
+  @@map("vehicle_type")
+}
+
+enum VehicleStatus {
+  ACTIVE
+  INACTIVE
+  UNDER_REVIEW
+
+  @@map("vehicle_status")
+}
+
+enum ServiceZoneStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("service_zone_status")
+}
+
+model User {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phone                  String           @unique(map: "users_phone_key") @db.VarChar(16)
+  authProvider           AuthProvider?    @map("auth_provider")
+  authSubject            String?          @map("auth_subject") @db.VarChar(128)
+  role                   UserRole         @default(CUSTOMER)
+  status                 UserStatus       @default(ACTIVE)
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  customerProfile        CustomerProfile?
+  runnerProfile          RunnerProfile?
+  reviewedRunnerProfiles RunnerProfile[]  @relation("RunnerReviewer")
+  auditLogs              AuditLog[]       @relation("AuditActor")
+
+  @@unique([authProvider, authSubject], map: "users_auth_provider_auth_subject_key")
+  @@index([role], map: "users_role_idx")
+  @@index([status], map: "users_status_idx")
+  @@map("users")
+}
+
+model CustomerProfile {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @unique(map: "customer_profiles_user_id_key") @map("user_id") @db.Uuid
+  fullName  String    @map("full_name") @db.VarChar(160)
+  rating    Decimal   @default(0) @db.Decimal(3, 2)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  addresses Address[]
+
+  @@map("customer_profiles")
+}
+
+model RunnerProfile {
+  id                   String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String                   @unique(map: "runner_profiles_user_id_key") @map("user_id") @db.Uuid
+  fullName             String                   @map("full_name") @db.VarChar(160)
+  approvalStatus       RunnerApprovalStatus     @default(PENDING) @map("approval_status")
+  availabilityStatus   RunnerAvailabilityStatus @default(OFFLINE) @map("availability_status")
+  rating               Decimal                  @default(0) @db.Decimal(3, 2)
+  currentServiceZoneId String?                  @map("current_service_zone_id") @db.Uuid
+  submittedAt          DateTime                 @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  reviewedAt           DateTime?                @map("reviewed_at") @db.Timestamptz(3)
+  reviewedByUserId     String?                  @map("reviewed_by_user_id") @db.Uuid
+  reviewReason         String?                  @map("review_reason") @db.VarChar(500)
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                 User                     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  currentServiceZone   ServiceZone?             @relation(fields: [currentServiceZoneId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  reviewedBy           User?                    @relation("RunnerReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  vehicles             Vehicle[]
+
+  @@index([approvalStatus], map: "runner_profiles_approval_status_idx")
+  @@index([availabilityStatus], map: "runner_profiles_availability_status_idx")
+  @@index([currentServiceZoneId], map: "runner_profiles_current_service_zone_id_idx")
+  @@index([reviewedByUserId], map: "runner_profiles_reviewed_by_user_id_idx")
+  @@index([submittedAt], map: "runner_profiles_submitted_at_idx")
+  @@map("runner_profiles")
+}
+
+model Vehicle {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  runnerId        String        @map("runner_id") @db.Uuid
+  type            VehicleType
+  plateNumber     String        @unique(map: "vehicles_plate_number_key") @map("plate_number") @db.VarChar(32)
+  maximumWeightKg Decimal?      @map("maximum_weight_kg") @db.Decimal(8, 2)
+  status          VehicleStatus @default(UNDER_REVIEW)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  runner          RunnerProfile @relation(fields: [runnerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([runnerId], map: "vehicles_runner_id_idx")
+  @@index([status], map: "vehicles_status_idx")
+  @@map("vehicles")
+}
+
+model Address {
+  id               String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId       String                               @map("customer_id") @db.Uuid
+  label            String                               @db.VarChar(80)
+  formattedAddress String                               @map("formatted_address") @db.VarChar(500)
+  latitude         Decimal                              @db.Decimal(9, 6)
+  longitude        Decimal                              @db.Decimal(9, 6)
+  location         Unsupported("geometry(Point,4326)")?
+  createdAt        DateTime                             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  customer         CustomerProfile                      @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([customerId], map: "addresses_customer_id_idx")
+  @@map("addresses")
+}
+
+model ServiceZone {
+  id        String                                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String                                     @unique(map: "service_zones_name_key") @db.VarChar(120)
+  status    ServiceZoneStatus                          @default(ACTIVE)
+  boundary  Unsupported("geometry(MultiPolygon,4326)")
+  createdAt DateTime                                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime                                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  runners   RunnerProfile[]
+
+  @@index([status], map: "service_zones_status_idx")
+  @@map("service_zones")
+}
+
+model AuditLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String   @db.VarChar(120)
+  entityType  String   @map("entity_type") @db.VarChar(120)
+  entityId    String   @map("entity_id") @db.VarChar(120)
+  beforeData  Json?    @map("before_data") @db.JsonB
+  afterData   Json?    @map("after_data") @db.JsonB
+  metadata    Json?    @db.JsonB
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor       User?    @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([actorUserId], map: "audit_logs_actor_user_id_idx")
+  @@index([entityType, entityId], map: "audit_logs_entity_idx")
+  @@index([createdAt], map: "audit_logs_created_at_idx")
+  @@map("audit_logs")
+}

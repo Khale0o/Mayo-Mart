@@ -1,0 +1,44 @@
+{
+  "name": "city-runner",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.15.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bootstrap": "corepack pnpm install && dart pub get && dart run melos bootstrap",
+    "format": "prettier --write . && node tooling/mobile.mjs format",
+    "format:check": "prettier --check . && node tooling/mobile.mjs format-check",
+    "lint": "corepack pnpm -r --if-present lint && node tooling/mobile.mjs analyze",
+    "typecheck": "corepack pnpm -r --if-present typecheck",
+    "test": "corepack pnpm -r --if-present test && node tooling/mobile.mjs test",
+    "build": "corepack pnpm -r --if-present build",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "infra:validate": "docker compose config --quiet",
+    "db:generate": "corepack pnpm --filter @city-runner/api db:generate",
+    "db:migrate:create": "corepack pnpm --filter @city-runner/api exec prisma migrate dev --create-only --config prisma.config.ts",
+    "db:migrate:deploy": "corepack pnpm --filter @city-runner/api db:migrate:deploy",
+    "db:validate": "corepack pnpm --filter @city-runner/api db:validate",
+    "db:format": "corepack pnpm --filter @city-runner/api db:format",
+    "db:reset": "corepack pnpm --filter @city-runner/api db:reset",
+    "db:test": "corepack pnpm --filter @city-runner/api db:test"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.0.0",
+    "jest": "^30.0.0",
+    "prettier": "^3.0.0",
+    "ts-jest": "^29.4.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.9.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "prisma"
+    ]
+  }
+}

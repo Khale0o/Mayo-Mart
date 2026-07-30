@@ -1,0 +1,24 @@
+name: customer_app
+resolution: workspace
+description: City Runner customer mobile application foundation.
+publish_to: none
+version: 0.0.1+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mobile_core:
+    path: ../../packages/mobile_core
+  mobile_design_system:
+    path: ../../packages/mobile_design_system
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

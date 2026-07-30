@@ -1,0 +1,16 @@
+{
+  "name": "@city-runner/api-contracts",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint \"src/**/*.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@city-runner/eslint-config": "workspace:*",
+    "@city-runner/tsconfig": "workspace:*"
+  }
+}

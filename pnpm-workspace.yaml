@@ -1,0 +1,6 @@
+packages:
+  - apps/admin_web
+  - services/*
+  - packages/api_contracts
+  - packages/eslint_config
+  - packages/tsconfig
