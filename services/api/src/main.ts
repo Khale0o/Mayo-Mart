@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module';
+import { configureCors } from './config/cors';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
@@ -11,6 +12,7 @@ async function bootstrap(): Promise<void> {
 
   app.useLogger(app.get(Logger));
   app.setGlobalPrefix('v1');
+  configureCors(app, config.get<string>('CORS_ALLOWED_ORIGINS'));
   app.useGlobalPipes(
     new ValidationPipe({
       forbidNonWhitelisted: true,

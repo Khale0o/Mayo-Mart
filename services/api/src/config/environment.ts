@@ -3,6 +3,7 @@ import Joi from 'joi';
 export const environmentSchema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
   PORT: Joi.number().port().default(3000),
+  CORS_ALLOWED_ORIGINS: Joi.string().trim().optional(),
   LOG_LEVEL: Joi.string()
     .valid('fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent')
     .default('info'),
@@ -13,4 +14,62 @@ export const environmentSchema = Joi.object({
     .uri({ scheme: ['redis', 'rediss'] })
     .default('redis://localhost:6379'),
   FIREBASE_PROJECT_ID: Joi.string().trim().min(1).optional(),
+  AUTH_VERIFIER: Joi.string().valid('FIREBASE', 'DEV').default('FIREBASE'),
+  DEV_TOOLS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  DEV_AUTH_SECRET: Joi.string().min(32).optional(),
+  PAYMENT_PROVIDER: Joi.string().valid('FAKE').default('FAKE'),
+  PAYMENT_FAKE_SIMULATOR_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  RUNNER_HEARTBEAT_INTERVAL_SECONDS: Joi.number().integer().min(5).default(30),
+  RUNNER_PRESENCE_TTL_SECONDS: Joi.number().integer().min(15).default(90),
+  RUNNER_LOCATION_MAX_AGE_SECONDS: Joi.number().integer().min(10).default(120),
+  RUNNER_LOCATION_FUTURE_SKEW_SECONDS: Joi.number().integer().min(0).default(30),
+  DISPATCH_INITIAL_RADIUS_METERS: Joi.number().integer().min(100).default(3000),
+  DISPATCH_RADIUS_EXPANSION_METERS: Joi.number().integer().min(0).default(2000),
+  DISPATCH_OFFERS_PER_ROUND: Joi.number().integer().min(1).max(20).default(3),
+  DISPATCH_OFFER_TTL_SECONDS: Joi.number().integer().min(5).default(30),
+  DISPATCH_MAX_ROUNDS: Joi.number().integer().min(1).max(20).default(3),
+  DISPATCH_RETRY_DELAY_SECONDS: Joi.number().integer().min(1).default(15),
+}).custom((value: Record<string, unknown>, helpers) => {
+  if (
+    value.NODE_ENV === 'production' &&
+    (value.AUTH_VERIFIER === 'DEV' || value.DEV_TOOLS_ENABLED === true)
+  ) {
+    return helpers.error('any.invalid', {
+      message: 'Development authentication and tools are forbidden in production',
+    });
+  }
+  if (
+    value.NODE_ENV === 'production' &&
+    (typeof value.CORS_ALLOWED_ORIGINS !== 'string' ||
+      value.CORS_ALLOWED_ORIGINS.trim().length === 0 ||
+      value.CORS_ALLOWED_ORIGINS.split(',').some((origin) => origin.trim() === '*'))
+  ) {
+    return helpers.error('any.invalid', {
+      message: 'Production CORS requires an explicit configured allowlist',
+    });
+  }
+  if (
+    (value.AUTH_VERIFIER === 'DEV' || value.DEV_TOOLS_ENABLED === true) &&
+    (value.AUTH_VERIFIER !== 'DEV' ||
+      value.DEV_TOOLS_ENABLED !== true ||
+      typeof value.DEV_AUTH_SECRET !== 'string')
+  ) {
+    return helpers.error('any.invalid', {
+      message: 'Development tools require DEV_TOOLS_ENABLED, AUTH_VERIFIER=DEV, and a secret',
+    });
+  }
+  if (
+    value.NODE_ENV === 'production' &&
+    (value.PAYMENT_PROVIDER === 'FAKE' || value.PAYMENT_FAKE_SIMULATOR_ENABLED === true)
+  ) {
+    return helpers.error('any.invalid', {
+      message: 'Fake payments and the payment simulator are forbidden in production',
+    });
+  }
+  if (value.PAYMENT_FAKE_SIMULATOR_ENABLED === true && value.PAYMENT_PROVIDER !== 'FAKE') {
+    return helpers.error('any.invalid', {
+      message: 'The payment simulator requires PAYMENT_PROVIDER=FAKE',
+    });
+  }
+  return value;
 });

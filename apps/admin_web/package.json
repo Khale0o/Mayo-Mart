@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "build": "next build",
-    "dev": "next dev",
+    "dev": "next dev -p 3001",
     "lint": "eslint \"src/**/*.{ts,tsx}\"",
-    "start": "next start",
+    "start": "next start -p 3001",
+    "test": "tsx --test src/lib/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -4,6 +4,9 @@ import { LoggerModule } from 'nestjs-pino';
 
 import { environmentSchema } from './config/environment';
 import { WorkerRuntimeService } from './worker-runtime.service';
+import { WorkerDatabaseService } from './worker-database.service';
+import { OutboxPublisherService } from './outbox-publisher.service';
+import { DispatchProcessorService } from './dispatch-processor.service';
 
 @Module({
   imports: [
@@ -22,6 +25,11 @@ import { WorkerRuntimeService } from './worker-runtime.service';
       }),
     }),
   ],
-  providers: [WorkerRuntimeService],
+  providers: [
+    WorkerDatabaseService,
+    OutboxPublisherService,
+    DispatchProcessorService,
+    WorkerRuntimeService,
+  ],
 })
 export class WorkerModule {}

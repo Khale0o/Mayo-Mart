@@ -1,0 +1,11 @@
+{
+  "name": "مشاوير",
+  "short_name": "مشاوير",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F7F7F4",
+  "theme_color": "#17324D",
+  "description": "خلص مشاويرك في طلب واحد",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false
+}

@@ -5,6 +5,6 @@ import { ServiceCoverageService } from './service-coverage.service';
 
 @Module({
   providers: [ServiceCoverageRepository, ServiceCoverageService],
-  exports: [ServiceCoverageService],
+  exports: [ServiceCoverageRepository, ServiceCoverageService],
 })
 export class ServiceCoverageModule {}

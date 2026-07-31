@@ -14,8 +14,10 @@
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.0.0",
+    "bullmq": "^5.81.3",
     "joi": "^18.0.0",
     "nestjs-pino": "^4.0.0",
+    "pg": "^8.22.0",
     "pino": "^9.0.0",
     "pino-http": "^10.0.0",
     "redis": "^5.0.0",
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@city-runner/eslint-config": "workspace:*",
     "@city-runner/tsconfig": "workspace:*",
-    "@nestjs/cli": "^11.0.0"
+    "@nestjs/cli": "^11.0.0",
+    "@types/pg": "^8.20.0"
   }
 }

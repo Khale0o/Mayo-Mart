@@ -9,6 +9,12 @@ import { DatabaseModule } from './database/database.module';
 import { CustomersModule } from './customers/customers.module';
 import { HealthModule } from './health/health.module';
 import { RunnersModule } from './runners/runners.module';
+import { OrdersModule } from './orders/orders.module';
+import { PricingModule } from './pricing/pricing.module';
+import { PaymentsModule } from './payments/payments.module';
+import { OutboxModule } from './outbox/outbox.module';
+import { OperationsModule } from './operations/operations.module';
+import { DispatchModule } from './dispatch/dispatch.module';
 
 @Module({
   imports: [
@@ -29,10 +35,16 @@ import { RunnersModule } from './runners/runners.module';
       }),
     }),
     DatabaseModule,
+    OutboxModule,
+    OperationsModule,
+    DispatchModule,
     AuthModule,
     CustomersModule,
     AddressesModule,
     RunnersModule,
+    PricingModule,
+    OrdersModule,
+    PaymentsModule,
     HealthModule,
   ],
 })

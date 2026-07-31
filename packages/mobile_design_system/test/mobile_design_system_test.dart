@@ -3,14 +3,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_design_system/mobile_design_system.dart';
 
 void main() {
-  testWidgets('placeholder renders supplied copy', (tester) async {
+  testWidgets('shared Arabic onboarding advances', (tester) async {
+    var complete = false;
     await tester.pumpWidget(
-      const MaterialApp(
-        home: FoundationPlaceholder(title: 'Foundation', message: 'Ready'),
+      MaterialApp(
+        theme: cityRunnerTheme(),
+        home: OnboardingFlow(
+          items: const [
+            OnboardingItem(
+              icon: Icons.route,
+              title: 'أول خطوة',
+              message: 'شرح واضح',
+            ),
+            OnboardingItem(
+              icon: Icons.check,
+              title: 'جاهز',
+              message: 'ابدأ دلوقتي',
+            ),
+          ],
+          onComplete: () async => complete = true,
+        ),
       ),
     );
-
-    expect(find.text('Foundation'), findsOneWidget);
-    expect(find.text('Ready'), findsOneWidget);
+    expect(find.text('أول خطوة'), findsOneWidget);
+    await tester.tap(find.text('التالي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'ابدأ دلوقتي'));
+    expect(complete, isTrue);
   });
 }

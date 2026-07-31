@@ -101,6 +101,23 @@ corepack pnpm db:migrate:create --name describe_the_change
 database. See the [migration workflow](docs/database/migration-workflow.md) and
 [schema foundation](docs/database/schema-foundation.md).
 
+For local payment simulation, keep `NODE_ENV=development`, set `PAYMENT_PROVIDER=FAKE`, and
+explicitly set `PAYMENT_FAKE_SIMULATOR_ENABLED=true`. Fake payments are test simulations, not
+real payments, and the API rejects fake-provider or simulator configuration in production.
+See [payments](docs/architecture/payments.md) for the bounded workflow.
+
+Run the API and standalone worker together for local dispatch testing after starting Compose:
+
+```bash
+corepack pnpm --filter @city-runner/api build
+corepack pnpm --filter @city-runner/worker build
+corepack pnpm --filter @city-runner/worker start
+```
+
+The worker publishes the PostgreSQL outbox and processes the shared `city-runner-dispatch`
+queue. Runner presence and BullMQ data in Redis are ephemeral; PostgreSQL assignments remain
+authoritative. See [dispatch and assignment](docs/architecture/dispatch-and-assignment.md).
+
 ## Manual local startup
 
 ```bash
@@ -116,10 +133,26 @@ flutter run --project-dir apps/runner_app
 Start only the process you need, each in its own terminal. Mobile emulators, simulators, and
 browsers are not launched by repository setup or validation.
 
+## Arabic UI local demo
+
+For the fixed local personas, enable `AUTH_VERIFIER=DEV`, `DEV_TOOLS_ENABLED=true`, and a
+32-character `DEV_AUTH_SECRET`, then run:
+
+```bash
+corepack pnpm --dir services/api dev:bootstrap
+```
+
+Flutter uses `--dart-define=DEV_TOOLS_ENABLED=true` and
+`--dart-define=API_BASE_URL=http://localhost:3000/v1`. The admin app uses
+`NEXT_PUBLIC_DEV_TOOLS_ENABLED=true` and
+`NEXT_PUBLIC_API_BASE_URL=http://localhost:3000/v1`. Development login is rejected in
+production.
+
 ## Configuration
 
 Safe local defaults are documented in `.env.example`. The API validates `DATABASE_URL`,
-`REDIS_URL`, `PORT`, `LOG_LEVEL`, and the optional `FIREBASE_PROJECT_ID`; the worker validates
+`REDIS_URL`, `PORT`, `LOG_LEVEL`, payment-provider safety, and the optional
+`FIREBASE_PROJECT_ID`; the worker validates
 `REDIS_URL` and `LOG_LEVEL`. Firebase Admin uses Application Default Credentials. Configure
 the Firebase project with `FIREBASE_PROJECT_ID` or `GOOGLE_CLOUD_PROJECT`, and keep
 service-account JSON outside the repository. Authentication tests replace Firebase with a

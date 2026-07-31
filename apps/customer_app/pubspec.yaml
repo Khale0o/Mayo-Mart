@@ -10,6 +10,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  api_client:
+    path: ../../packages/api_client
   mobile_core:
     path: ../../packages/mobile_core
   mobile_design_system:
@@ -19,6 +23,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  shared_preferences: ^2.5.3
 
 flutter:
   uses-material-design: true

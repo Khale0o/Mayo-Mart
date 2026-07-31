@@ -1,8 +1,9 @@
 # Database schema foundation
 
 Phase 1A establishes identity, profile, vehicle, address, service-zone, and audit foundations.
-It contains no authentication credentials, tokens, orders, pricing, payments, dispatch, or
-runtime presence data.
+Phase 2 adds the order and pricing core. Phase 3A adds provider-neutral payment records and an
+immutable double-entry held-funds ledger. No card data, credentials, raw provider tokens,
+dispatch, settlement, or runtime-presence data is stored.
 
 ## Entity relationship diagram
 
@@ -89,7 +90,46 @@ erDiagram
 - Latitude and longitude use fixed-precision decimal fields with range checks.
 - JSON audit values use PostgreSQL `JSONB`.
 
-No floating-point or monetary column is present.
+All Phase 2 monetary columns use fixed-precision `DECIMAL`; no money uses floating point.
+
+## Phase 3A extension
+
+Migration `20260730160000_phase3a_payments_ledger` adds immutable quote funding fields and
+`payment_intents`, `payment_attempts`, `payment_provider_events`, `refunds`,
+`ledger_accounts`, `ledger_journals`, and `ledger_postings`. Checks enforce positive money,
+three-letter currency, quote arithmetic, matching journal/account currencies, and positive
+postings. Partial unique indexes protect active and captured payment ownership; provider
+references, provider events, refund references, idempotency scopes, account code/currency,
+and journal source references are unique.
+
+Deferred database triggers require every journal to balance and reject journal/posting updates
+or deletes. Payment/refund success identity fields are mutation-protected. Application
+transactions add the corresponding state, order history, audit event, and ledger journal
+atomically.
+
+## Phase 3B extension
+
+Migration `20260730180000_phase3b_dispatch_outbox` adds `outbox_events`, `dispatch_runs`,
+`dispatch_offers`, and `order_assignments` plus lifecycle enums. Unique deduplication keys and
+publish/recovery indexes support the outbox. Partial unique indexes enforce one active dispatch
+run per order, one accepted offer per order, one active assignment per order, and one active
+assignment per runner. Offer checks enforce positive rounds, nonnegative PostGIS estimates, and
+expiry after offer time. Assignment source/actor checks distinguish automatic from manual
+assignments. Redis presence is intentionally absent from the relational schema.
+
+## Phase 2 extension
+
+Migration `20260730140000_order_pricing_core` adds `orders`, `order_stops`, `stop_items`,
+`pricing_rules`, `order_quotes`, and `order_status_history`, plus their explicit lifecycle
+enums. Order and stop coordinates are range-checked decimals with stored generated
+`geometry(Point,4326)` columns and GiST indexes. Checks also enforce positive quantities,
+nonnegative financial values, valid effective periods, three-letter currencies, and stop
+sequences from one through three. `(order_id, sequence)` and `(name, version)` are unique.
+
+The saved-address foreign key uses `SET NULL`; the independent delivery snapshot remains.
+Quotes and status history use restrictive ownership foreign keys and mutation-blocking
+triggers. `btree_gist` supports an exclusion constraint that rejects overlapping active
+pricing periods for the same currency.
 
 ## Relations and deletion behavior
 
