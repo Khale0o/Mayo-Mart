@@ -11,6 +11,13 @@ class ApiFailure implements Exception {
   final String code;
   final int status;
   final Object? details;
+
+  bool get isNetwork => status == 0;
+  bool get isSessionExpired => status == 401;
+  bool get isConflict => status == 409;
+
+  @override
+  String toString() => 'ApiFailure($status, $code)';
 }
 
 class ApiClient {
@@ -63,7 +70,18 @@ class ApiClient {
       throw ApiFailure('NETWORK', 0, error.message);
     }
     final response = await http.Response.fromStream(streamed);
-    final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    Object? decoded;
+    if (response.body.isNotEmpty) {
+      try {
+        decoded = jsonDecode(response.body);
+      } on FormatException catch (error) {
+        throw ApiFailure(
+          'INVALID_RESPONSE',
+          response.statusCode,
+          error.message,
+        );
+      }
+    }
     if (response.statusCode == 401) await onSessionExpired?.call();
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final code = decoded is Map<String, dynamic> && decoded['code'] is String

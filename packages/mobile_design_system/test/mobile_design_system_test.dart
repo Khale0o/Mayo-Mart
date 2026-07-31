@@ -7,7 +7,7 @@ void main() {
     var complete = false;
     await tester.pumpWidget(
       MaterialApp(
-        theme: cityRunnerTheme(),
+        theme: mayoMarketTheme(),
         home: OnboardingFlow(
           items: const [
             OnboardingItem(
@@ -30,5 +30,43 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'ابدأ دلوقتي'));
     expect(complete, isTrue);
+  });
+
+  testWidgets(
+    'major motion resolves to zero when reduced motion is requested',
+    (tester) async {
+      Duration? resolved;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Builder(
+              builder: (context) {
+                resolved = AppMotion.duration(context, AppMotion.emphasized);
+                return const BrandedSplash(subtitle: 'تطبيق المندوب');
+              },
+            ),
+          ),
+        ),
+      );
+      expect(resolved, Duration.zero);
+    },
+  );
+
+  testWidgets('technical text is explicitly LTR inside an RTL app', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: const TechnicalText('#MYO-982'),
+        ),
+      ),
+    );
+    expect(
+      Directionality.of(tester.element(find.text('#MYO-982'))),
+      TextDirection.ltr,
+    );
   });
 }
