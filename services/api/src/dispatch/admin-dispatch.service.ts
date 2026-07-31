@@ -40,6 +40,30 @@ export class AdminDispatchService {
         currentRound: true,
         nextAttemptAt: true,
         failureCode: true,
+        order: {
+          select: {
+            status: true,
+            executionStartedAt: true,
+            completedAt: true,
+            stops: {
+              orderBy: { sequence: 'asc' },
+              select: {
+                id: true,
+                sequence: true,
+                status: true,
+                arrivedAt: true,
+                completedAt: true,
+              },
+            },
+            runner: {
+              select: {
+                id: true,
+                fullName: true,
+                availabilityStatus: true,
+              },
+            },
+          },
+        },
         offers: {
           orderBy: [{ round: 'asc' }, { offeredAt: 'asc' }],
           select: {
@@ -61,12 +85,21 @@ export class AdminDispatchService {
             assignmentSource: true,
             status: true,
             assignedAt: true,
+            releasedAt: true,
+            releaseReason: true,
+            runner: {
+              select: {
+                id: true,
+                fullName: true,
+                availabilityStatus: true,
+              },
+            },
           },
         },
       },
     });
     if (!run) throw new NotFoundException('Dispatch order not found');
-    return run;
+    return { ...run, operationalState: run.order.status };
   }
 
   public async retry(actorUserId: string, orderId: string): Promise<unknown> {

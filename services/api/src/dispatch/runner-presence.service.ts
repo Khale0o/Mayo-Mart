@@ -19,6 +19,10 @@ export interface AvailabilityResponse {
   presenceTtlSeconds: number | null;
 }
 
+export interface FreshRunnerPresence {
+  serviceZoneId: string;
+}
+
 @Injectable()
 export class RunnerPresenceService {
   private readonly maxAgeMs: number;
@@ -44,6 +48,12 @@ export class RunnerPresenceService {
       serviceZoneId: presence?.serviceZoneId ?? runner.currentServiceZoneId,
       presenceTtlSeconds: ttl > 0 ? ttl : null,
     };
+  }
+
+  public async freshPresence(runnerId: string): Promise<FreshRunnerPresence | null> {
+    const presence = await this.redis.getPresence(runnerId);
+    if (!presence || (await this.redis.ttl(runnerId)) <= 0) return null;
+    return { serviceZoneId: presence.serviceZoneId };
   }
 
   public async online(userId: string, location: RunnerLocationDto): Promise<AvailabilityResponse> {

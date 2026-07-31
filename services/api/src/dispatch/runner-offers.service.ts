@@ -7,6 +7,7 @@ import { ExecutionStateService } from '../orders/execution-state.service';
 import { AssignmentService } from './assignment.service';
 import { DispatchQueueService } from './dispatch-queue.service';
 import type { OfferRejectionReason } from './dispatch.dto';
+import { RunnerPresenceService } from './runner-presence.service';
 
 interface RunnerOfferResponse {
   id: string;
@@ -21,7 +22,10 @@ interface RunnerOfferResponse {
 const activeAssignmentSelect = {
   id: true,
   runnerId: true,
+  status: true,
   assignedAt: true,
+  releasedAt: true,
+  releaseReason: true,
   assignmentSource: true,
   order: {
     select: {
@@ -52,7 +56,10 @@ type ActiveAssignment = Prisma.OrderAssignmentGetPayload<{
 
 interface ActiveOrderResponse {
   id: string;
+  status: string;
   assignedAt: Date;
+  releasedAt: Date | null;
+  releaseReason: string | null;
   assignmentSource: string;
   order: {
     id: string;
@@ -85,6 +92,7 @@ export class RunnerOffersService {
     private readonly assignments: AssignmentService,
     private readonly queue: DispatchQueueService,
     private readonly execution: ExecutionStateService,
+    private readonly presence: RunnerPresenceService,
   ) {}
 
   public async list(userId: string): Promise<RunnerOfferResponse[]> {
@@ -189,7 +197,11 @@ export class RunnerOffersService {
   }
 
   public completeActiveOrder(userId: string): Promise<ActiveOrderResponse> {
-    return this.mutateActiveOrder(userId, (state, now) => this.execution.completeOrder(state, now));
+    return this.mutateActiveOrder(
+      userId,
+      (state, now) => this.execution.completeOrder(state, now),
+      true,
+    );
   }
 
   private async runnerId(userId: string): Promise<string> {
@@ -203,17 +215,29 @@ export class RunnerOffersService {
   private async mutateActiveOrder(
     userId: string,
     transition: (state: ExecutionOrderState, now: Date) => ExecutionStateResult,
+    allowReleasedCompletionReplay = false,
   ): Promise<ActiveOrderResponse> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         return await this.prisma.$transaction(
           async (tx) => {
-            const assignment = this.assertOwnedAssignment(
-              await tx.orderAssignment.findFirst({
-                where: { runner: { userId }, status: 'ACTIVE' },
+            let assignment = await tx.orderAssignment.findFirst({
+              where: { runner: { userId }, status: 'ACTIVE' },
+              select: activeAssignmentSelect,
+            });
+            if (!assignment && allowReleasedCompletionReplay) {
+              assignment = await tx.orderAssignment.findFirst({
+                where: {
+                  runner: { userId },
+                  status: 'RELEASED',
+                  releaseReason: 'ORDER_COMPLETED',
+                  order: { status: 'COMPLETED' },
+                },
+                orderBy: { releasedAt: 'desc' },
                 select: activeAssignmentSelect,
-              }),
-            );
+              });
+            }
+            assignment = this.assertOwnedAssignment(assignment);
             const result = transition(this.executionState(assignment), new Date());
             const change = result.history[0];
             if (change?.aggregate === 'ORDER') {
@@ -240,6 +264,51 @@ export class RunnerOffersService {
                   actorUserId: userId,
                 },
               });
+              if (change.newStatus === 'COMPLETED') {
+                const freshPresence = await this.presence.freshPresence(assignment.runnerId);
+                const released = await tx.orderAssignment.updateMany({
+                  where: {
+                    id: assignment.id,
+                    orderId: assignment.order.id,
+                    runnerId: assignment.runnerId,
+                    status: 'ACTIVE',
+                  },
+                  data: {
+                    status: 'RELEASED',
+                    releasedAt: change.occurredAt,
+                    releaseReason: 'ORDER_COMPLETED',
+                  },
+                });
+                if (released.count !== 1) throw new ConcurrentExecutionChangeError();
+                const available = freshPresence
+                  ? await tx.runnerProfile.updateMany({
+                      where: {
+                        id: assignment.runnerId,
+                        availabilityStatus: 'BUSY',
+                        approvalStatus: 'APPROVED',
+                        user: { status: 'ACTIVE', role: 'RUNNER' },
+                        vehicles: { some: { status: 'ACTIVE' } },
+                        assignments: { none: { status: 'ACTIVE' } },
+                        currentServiceZone: { status: 'ACTIVE' },
+                      },
+                      data: {
+                        availabilityStatus: 'ONLINE',
+                        currentServiceZoneId: freshPresence.serviceZoneId,
+                      },
+                    })
+                  : { count: 0 };
+                if (available.count !== 1) {
+                  const offline = await tx.runnerProfile.updateMany({
+                    where: {
+                      id: assignment.runnerId,
+                      availabilityStatus: 'BUSY',
+                      assignments: { none: { status: 'ACTIVE' } },
+                    },
+                    data: { availabilityStatus: 'OFFLINE', currentServiceZoneId: null },
+                  });
+                  if (offline.count !== 1) throw new ConcurrentExecutionChangeError();
+                }
+              }
             } else if (change?.aggregate === 'STOP') {
               const changed = await tx.orderStop.updateMany({
                 where: {
@@ -264,7 +333,7 @@ export class RunnerOffersService {
               });
             }
             const current = await tx.orderAssignment.findFirst({
-              where: { id: assignment.id, runnerId: assignment.runnerId, status: 'ACTIVE' },
+              where: { id: assignment.id, runnerId: assignment.runnerId },
               select: activeAssignmentSelect,
             });
             return this.activeOrderResponse(this.assertOwnedAssignment(current));
@@ -301,7 +370,7 @@ export class RunnerOffersService {
   private executionState(assignment: ActiveAssignment): ExecutionOrderState {
     return {
       status: assignment.order.status,
-      hasActiveAssignment: true,
+      hasActiveAssignment: assignment.status === 'ACTIVE',
       executionStartedAt: assignment.order.executionStartedAt,
       completedAt: assignment.order.completedAt,
       stops: assignment.order.stops.map((stop) => ({
@@ -329,7 +398,10 @@ export class RunnerOffersService {
               : { type: 'NONE' };
     return {
       id: assignment.id,
+      status: assignment.status,
       assignedAt: assignment.assignedAt,
+      releasedAt: assignment.releasedAt,
+      releaseReason: assignment.releaseReason,
       assignmentSource: assignment.assignmentSource,
       order: {
         id: order.id,

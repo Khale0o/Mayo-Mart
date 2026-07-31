@@ -22,6 +22,15 @@ const orderInclude = {
   },
   quotes: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 1 },
   statusHistory: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+  assignments: {
+    orderBy: { assignedAt: 'desc' },
+    take: 1,
+    select: {
+      status: true,
+      assignedAt: true,
+      releasedAt: true,
+    },
+  },
 } satisfies Prisma.OrderInclude;
 
 type LoadedOrder = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
@@ -41,7 +50,22 @@ export interface OrderResponse {
   finalTotal: number | null;
   cancellationReason: string | null;
   confirmedAt: Date | null;
+  executionStartedAt: Date | null;
+  completedAt: Date | null;
   deliveredAt: Date | null;
+  progress:
+    | 'WAITING_FOR_PAYMENT'
+    | 'SEARCHING_FOR_RUNNER'
+    | 'RUNNER_ASSIGNED'
+    | 'IN_PROGRESS'
+    | 'COMPLETED'
+    | 'CANCELLED';
+  nextDisplayState: string;
+  assignment: {
+    status: string;
+    assignedAt: Date;
+    releasedAt: Date | null;
+  } | null;
   createdAt: Date;
   updatedAt: Date;
   stops: Array<{
@@ -55,6 +79,8 @@ export interface OrderResponse {
     customerInstructions: string | null;
     estimatedPurchaseAmount: number | null;
     status: string;
+    arrivedAt: Date | null;
+    completedAt: Date | null;
     items: Array<{
       id: string;
       name: string;
@@ -300,7 +326,11 @@ export class OrdersService {
       finalTotal: order.finalTotal?.toNumber() ?? null,
       cancellationReason: order.cancellationReason,
       confirmedAt: order.confirmedAt,
+      executionStartedAt: order.executionStartedAt,
+      completedAt: order.completedAt,
       deliveredAt: order.deliveredAt,
+      ...this.customerProgress(order.status),
+      assignment: order.assignments[0] ?? null,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
       stops: order.stops.map((stop) => ({
@@ -314,6 +344,8 @@ export class OrdersService {
         customerInstructions: stop.customerInstructions,
         estimatedPurchaseAmount: stop.estimatedPurchaseAmount?.toNumber() ?? null,
         status: stop.status,
+        arrivedAt: stop.arrivedAt,
+        completedAt: stop.completedAt,
         items: stop.items.map((item) => ({
           id: item.id,
           name: item.name,
@@ -331,6 +363,24 @@ export class OrdersService {
         createdAt: entry.createdAt,
       })),
     };
+  }
+
+  private customerProgress(status: string): {
+    progress: OrderResponse['progress'];
+    nextDisplayState: string;
+  } {
+    if (status === 'COMPLETED') return { progress: 'COMPLETED', nextDisplayState: 'COMPLETED' };
+    if (status === 'IN_PROGRESS')
+      return { progress: 'IN_PROGRESS', nextDisplayState: 'DELIVERY_IN_PROGRESS' };
+    if (status === 'ASSIGNED')
+      return { progress: 'RUNNER_ASSIGNED', nextDisplayState: 'RUNNER_ASSIGNED' };
+    if (status === 'PAYMENT_CONFIRMED' || status === 'SEARCHING_FOR_RUNNER') {
+      return { progress: 'SEARCHING_FOR_RUNNER', nextDisplayState: 'FINDING_RUNNER' };
+    }
+    if (['CANCELLED', 'EXPIRED', 'FAILED', 'REFUNDED'].includes(status)) {
+      return { progress: 'CANCELLED', nextDisplayState: 'ORDER_CLOSED' };
+    }
+    return { progress: 'WAITING_FOR_PAYMENT', nextDisplayState: 'PAYMENT_REQUIRED' };
   }
 
   private async owned(userId: string, orderId: string): Promise<LoadedOrder> {

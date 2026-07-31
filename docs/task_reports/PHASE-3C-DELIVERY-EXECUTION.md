@@ -35,3 +35,29 @@ Responses preserve the existing active-assignment shape and add execution timest
 stop IDs/status/timestamps, and the next permitted action. No migration or later Phase 3C
 behavior was added. Focused A1/A2 tests passed (16/16); changed-file formatting, API lint,
 strict typecheck, and production build passed.
+
+## Final MVP backend completion and read side
+
+Runner order completion now atomically completes the order, writes its immutable history once,
+releases the active assignment with `ORDER_COMPLETED`, and moves the runner from `BUSY` to
+`ONLINE` only while approved, active, validly equipped, in an active service zone, and backed by
+fresh Redis presence. Otherwise the runner is safely returned to `OFFLINE`. Idempotent completion
+replay preserves the original timestamp and does not duplicate release or history records.
+
+Existing Customer order list/detail responses now include execution timestamps, ordered stop
+status/timestamps, released assignment state, a safe assigned-runner summary, compact progress,
+and the next customer display state. Ownership filtering remains unchanged. Existing Admin
+dispatch detail now exposes the corresponding execution, stop, assignment, runner, and current
+operational state without exposing presence or payment internals.
+
+Focused validation passed: A1 plus completion/read-side Jest coverage (22/22), API lint, strict
+typecheck, and production build. A bounded real PostgreSQL/Redis/BullMQ/FAKE-payment smoke created
+a fresh order and reached `COMPLETED`; all stop timestamps were readable by the Customer, the
+assignment was `RELEASED`, no active assignment remained, the runner was no longer `BUSY`, history
+counts were exactly one, and protected history/audit/ledger triggers remained enabled. One stale
+overlapping local `Phase 3A Zone` fixture was deactivated so the retained development runner
+resolved to the canonical active fixture zone.
+
+GPS/maps, WebSockets, notifications, delivery proof, receipt or purchase reconciliation, cash
+handling, earnings/wallet/settlement, ratings/chat, real payment providers, promotions, loyalty,
+post-start cancellation, complex reassignment, deployment, and all UI work remain excluded.

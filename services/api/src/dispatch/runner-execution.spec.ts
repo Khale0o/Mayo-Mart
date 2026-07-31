@@ -28,8 +28,10 @@ interface StoredAssignment {
   id: string;
   runnerId: string;
   runnerUserId: string;
-  status: 'ACTIVE';
+  status: 'ACTIVE' | 'RELEASED';
   assignedAt: Date;
+  releasedAt: Date | null;
+  releaseReason: string | null;
   assignmentSource: 'AUTOMATIC';
   order: StoredOrder;
 }
@@ -57,6 +59,9 @@ describe('Runner delivery execution HTTP service boundary', () => {
   let assignment: StoredAssignment;
   let orderHistory: OrderHistoryInput['data'][];
   let stopHistory: StopHistoryInput['data'][];
+  let runnerAvailability: 'BUSY' | 'ONLINE' | 'OFFLINE';
+  let hasFreshPresence: boolean;
+  let failRunnerRelease: boolean;
   let service: RunnerOffersService;
 
   beforeEach(() => {
@@ -66,6 +71,8 @@ describe('Runner delivery execution HTTP service boundary', () => {
       runnerUserId,
       status: 'ACTIVE',
       assignedAt: new Date('2026-07-31T12:00:00.000Z'),
+      releasedAt: null,
+      releaseReason: null,
       assignmentSource: 'AUTOMATIC',
       order: {
         id: 'order-1',
@@ -97,8 +104,11 @@ describe('Runner delivery execution HTTP service boundary', () => {
     };
     orderHistory = [];
     stopHistory = [];
+    runnerAvailability = 'BUSY';
+    hasFreshPresence = true;
+    failRunnerRelease = false;
 
-    const activeAssignment = (userId?: string): StoredAssignment | null =>
+    const ownedAssignment = (userId?: string): StoredAssignment | null =>
       !userId || userId === assignment.runnerUserId ? assignment : null;
     const tx = {
       orderAssignment: {
@@ -108,14 +118,38 @@ describe('Runner delivery execution HTTP service boundary', () => {
               id?: string;
               runnerId?: string;
               runner?: { userId: string };
-              status: string;
+              status?: string;
             };
           }) => {
-            if (args.where.status !== 'ACTIVE') return Promise.resolve(null);
+            if (args.where.status && args.where.status !== assignment.status)
+              return Promise.resolve(null);
             if (args.where.id && args.where.id !== assignment.id) return Promise.resolve(null);
             if (args.where.runnerId && args.where.runnerId !== assignment.runnerId)
               return Promise.resolve(null);
-            return Promise.resolve(activeAssignment(args.where.runner?.userId));
+            return Promise.resolve(ownedAssignment(args.where.runner?.userId));
+          },
+        ),
+        updateMany: jest.fn(
+          (args: {
+            where: { id: string; orderId: string; runnerId: string; status: string };
+            data: {
+              status: 'RELEASED';
+              releasedAt: Date;
+              releaseReason: string;
+            };
+          }) => {
+            if (
+              args.where.id !== assignment.id ||
+              args.where.orderId !== assignment.order.id ||
+              args.where.runnerId !== assignment.runnerId ||
+              args.where.status !== assignment.status
+            ) {
+              return Promise.resolve({ count: 0 });
+            }
+            assignment.status = args.data.status;
+            assignment.releasedAt = args.data.releasedAt;
+            assignment.releaseReason = args.data.releaseReason;
+            return Promise.resolve({ count: 1 });
           },
         ),
       },
@@ -177,17 +211,52 @@ describe('Runner delivery execution HTTP service boundary', () => {
           return Promise.resolve(input.data);
         }),
       },
+      runnerProfile: {
+        updateMany: jest.fn(
+          (args: {
+            data: {
+              availabilityStatus: 'ONLINE' | 'OFFLINE';
+            };
+          }) => {
+            if (failRunnerRelease) return Promise.reject(new Error('runner release failed'));
+            if (runnerAvailability !== 'BUSY' || assignment.status === 'ACTIVE') {
+              return Promise.resolve({ count: 0 });
+            }
+            runnerAvailability = args.data.availabilityStatus;
+            return Promise.resolve({ count: 1 });
+          },
+        ),
+      },
     };
     const prisma = {
-      $transaction: jest.fn(
-        async (callback: (client: typeof tx) => Promise<unknown>) => await callback(tx),
-      ),
+      $transaction: jest.fn(async (callback: (client: typeof tx) => Promise<unknown>) => {
+        const snapshot = structuredClone({
+          assignment,
+          orderHistory,
+          stopHistory,
+          runnerAvailability,
+        });
+        try {
+          return await callback(tx);
+        } catch (error) {
+          assignment = snapshot.assignment;
+          orderHistory = snapshot.orderHistory;
+          stopHistory = snapshot.stopHistory;
+          runnerAvailability = snapshot.runnerAvailability;
+          throw error;
+        }
+      }),
     } as unknown as PrismaService;
     service = new RunnerOffersService(
       prisma,
       null as never,
       null as never,
       new ExecutionStateService(),
+      {
+        freshPresence: jest.fn(() =>
+          Promise.resolve(hasFreshPresence ? { serviceZoneId: 'zone-1' } : null),
+        ),
+      } as never,
     );
   });
 
@@ -263,7 +332,53 @@ describe('Runner delivery execution HTTP service boundary', () => {
     expect(completed.order.completedAt).toBeInstanceOf(Date);
     expect(completed.order.stops.every((stop) => stop.status === 'COMPLETED')).toBe(true);
     expect(completed.nextAction).toEqual({ type: 'NONE' });
+    expect(completed.status).toBe('RELEASED');
+    expect(completed.releaseReason).toBe('ORDER_COMPLETED');
+    expect(runnerAvailability).toBe('ONLINE');
     expect(repeated.order.completedAt).toEqual(completed.order.completedAt);
     expect(orderHistory).toHaveLength(2);
   });
+
+  it('releases a stale-presence runner to OFFLINE', async () => {
+    hasFreshPresence = false;
+    await completeAllStops();
+
+    const completed = await service.completeActiveOrder(runnerUserId);
+
+    expect(completed.status).toBe('RELEASED');
+    expect(runnerAvailability).toBe('OFFLINE');
+  });
+
+  it('rejects execution mutation after completion and assignment closure', async () => {
+    await completeAllStops();
+    await service.completeActiveOrder(runnerUserId);
+
+    await expect(service.startActiveOrder(runnerUserId)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.arriveAtStop(runnerUserId, assignment.order.stops[0]!.id),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('rolls order completion, history, assignment closure, and runner release back together', async () => {
+    await completeAllStops();
+    failRunnerRelease = true;
+
+    await expect(service.completeActiveOrder(runnerUserId)).rejects.toThrow(
+      'runner release failed',
+    );
+
+    expect(assignment.order.status).toBe('IN_PROGRESS');
+    expect(assignment.order.completedAt).toBeNull();
+    expect(assignment.status).toBe('ACTIVE');
+    expect(runnerAvailability).toBe('BUSY');
+    expect(orderHistory.filter((entry) => entry.newStatus === 'COMPLETED')).toHaveLength(0);
+  });
+
+  async function completeAllStops(): Promise<void> {
+    await service.startActiveOrder(runnerUserId);
+    for (const stop of assignment.order.stops) {
+      await service.arriveAtStop(runnerUserId, stop.id);
+      await service.completeStop(runnerUserId, stop.id);
+    }
+  }
 });
