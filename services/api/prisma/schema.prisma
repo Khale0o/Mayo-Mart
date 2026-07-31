@@ -83,6 +83,7 @@ enum OrderStatus {
   SEARCHING_FOR_RUNNER
   ASSIGNED
   IN_PROGRESS
+  COMPLETED
   OUT_FOR_DELIVERY
   DELIVERED
   SETTLED
@@ -303,6 +304,7 @@ model User {
   auditLogs              AuditLog[]           @relation("AuditActor")
   orders                 Order[]              @relation("OrderCustomer")
   orderStatusChanges     OrderStatusHistory[] @relation("OrderStatusActor")
+  stopStatusChanges      StopStatusHistory[]  @relation("StopStatusActor")
   createdPricingRules    PricingRule[]        @relation("PricingRuleCreator")
   paymentIntents         PaymentIntent[]      @relation("PaymentCustomer")
   requestedRefunds       Refund[]             @relation("RefundRequester")
@@ -410,6 +412,8 @@ model Order {
   createdAt                DateTime                             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(3)
   confirmedAt              DateTime?                            @map("confirmed_at") @db.Timestamptz(3)
+  executionStartedAt       DateTime?                            @map("execution_started_at") @db.Timestamptz(3)
+  completedAt              DateTime?                            @map("completed_at") @db.Timestamptz(3)
   deliveredAt              DateTime?                            @map("delivered_at") @db.Timestamptz(3)
   customerUser             User                                 @relation("OrderCustomer", fields: [customerUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   customer                 CustomerProfile                      @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -452,6 +456,7 @@ model OrderStop {
   updatedAt               DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(3)
   order                   Order                                @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   items                   StopItem[]
+  statusHistory           StopStatusHistory[]
 
   @@unique([orderId, sequence], map: "order_stops_order_sequence_key")
   @@index([orderId], map: "order_stops_order_id_idx")
@@ -773,6 +778,21 @@ model OrderStatusHistory {
   @@index([orderId, createdAt], map: "order_status_history_order_created_idx")
   @@index([actorUserId], map: "order_status_history_actor_idx")
   @@map("order_status_history")
+}
+
+model StopStatusHistory {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  stopId         String      @map("stop_id") @db.Uuid
+  previousStatus StopStatus? @map("previous_status")
+  newStatus      StopStatus  @map("new_status")
+  actorUserId    String?     @map("actor_user_id") @db.Uuid
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  stop           OrderStop   @relation(fields: [stopId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  actor          User?       @relation("StopStatusActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([stopId, createdAt], map: "stop_status_history_stop_created_idx")
+  @@index([actorUserId], map: "stop_status_history_actor_idx")
+  @@map("stop_status_history")
 }
 
 model ServiceZone {
