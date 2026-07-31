@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Runner OTP - Mayo Market</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-variant": "#e4e2e5",
+                    "background": "#fbf9fb",
+                    "surface-container-highest": "#e4e2e5",
+                    "on-primary-fixed-variant": "#364765",
+                    "on-primary-fixed": "#071b37",
+                    "primary-fixed-dim": "#b5c7eb",
+                    "on-tertiary": "#ffffff",
+                    "inverse-primary": "#b5c7eb",
+                    "on-surface": "#1b1b1e",
+                    "on-secondary-container": "#5e2700",
+                    "inverse-surface": "#303033",
+                    "surface": "#fbf9fb",
+                    "on-secondary-fixed": "#331200",
+                    "outline-variant": "#c5c6ce",
+                    "primary-fixed": "#d6e3ff",
+                    "secondary-fixed-dim": "#ffb68e",
+                    "on-error-container": "#93000a",
+                    "on-background": "#1b1b1e",
+                    "tertiary-container": "#00291b",
+                    "primary": "#000d23",
+                    "error": "#ba1a1a",
+                    "on-primary-container": "#798bac",
+                    "on-tertiary-fixed-variant": "#00513a",
+                    "on-primary": "#ffffff",
+                    "tertiary-fixed-dim": "#58ddac",
+                    "tertiary-fixed": "#77fac7",
+                    "on-error": "#ffffff",
+                    "surface-container-lowest": "#ffffff",
+                    "on-tertiary-container": "#009d73",
+                    "surface-container-low": "#f5f3f6",
+                    "on-tertiary-fixed": "#002115",
+                    "on-surface-variant": "#44474d",
+                    "secondary-fixed": "#ffdbca",
+                    "surface-tint": "#4d5f7e",
+                    "error-container": "#ffdad6",
+                    "secondary-container": "#ff7a1b",
+                    "on-secondary-fixed-variant": "#773300",
+                    "primary-container": "#10233f",
+                    "surface-dim": "#dbd9dc",
+                    "tertiary": "#001009",
+                    "surface-container-high": "#e9e7ea",
+                    "inverse-on-surface": "#f2f0f3",
+                    "surface-container": "#efedf0",
+                    "surface-bright": "#fbf9fb",
+                    "on-secondary": "#ffffff",
+                    "secondary": "#9c4500",
+                    "outline": "#75777e"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "margin-mobile": "20px",
+                    "sm": "8px",
+                    "gutter": "16px",
+                    "lg": "24px",
+                    "base": "8px",
+                    "xl": "32px",
+                    "xs": "4px"
+            },
+            "fontFamily": {
+                    "label-md": ["Cairo"],
+                    "headline-lg": ["Cairo"],
+                    "body-md": ["Cairo"],
+                    "headline-md": ["Cairo"],
+                    "display-ar": ["Cairo"],
+                    "caption": ["Cairo"],
+                    "body-lg": ["Cairo"]
+            },
+            "fontSize": {
+                    "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "display-ar": ["32px", {"lineHeight": "44px", "fontWeight": "800"}],
+                    "caption": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "500"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f7f4ee; /* From Style Guidance: Level 0 Background */
+            overflow-x: hidden;
+        }
+        .otp-input:focus {
+            border-color: #9c4500;
+            box-shadow: 0 0 0 2px rgba(156, 69, 0, 0.2);
+            outline: none;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        .animated-gradient {
+            background: linear-gradient(-45deg, #10233f, #000d23, #364765, #071b37);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between">
+<!-- Top App Bar (Custom Implementation as per task context - Transactional page suppresses default nav shell) -->
+<header class="w-full flex flex-row-reverse justify-between items-center h-16 px-margin-mobile bg-primary z-10">
+<div class="flex items-center gap-4">
+<button class="text-on-primary active:scale-95 transition-transform">
+<span class="material-symbols-outlined">arrow_forward</span>
+</button>
+<h1 class="font-headline-lg text-headline-lg text-on-primary">Runner OTP</h1>
+</div>
+<div class="w-10"></div> <!-- Spacer for balance -->
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-grow w-full max-w-md px-margin-mobile pt-xl pb-32 flex flex-col items-center">
+<!-- Illustration/Icon Area -->
+<div class="w-full h-48 mb-xl relative flex items-center justify-center rounded-xl overflow-hidden shadow-lg bg-primary-container">
+
+<div class="relative z-10 bg-white/10 p-6 rounded-full backdrop-blur-md border border-white/20">
+<span class="material-symbols-outlined text-[64px] text-white" style="font-variation-settings: 'FILL' 1;">
+                    shield_person
+                </span>
+</div>
+</div>
+<!-- Text Header -->
+<div class="w-full text-right mb-xl">
+<h2 class="font-display-ar text-display-ar text-primary mb-sm">اكتب كود التأكيد</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">أدخل الرمز المكون من 6 أرقام المرسل إلى هاتفك المحمول +20 123 **** 456</p>
+</div>
+<!-- OTP Inputs -->
+<div class="flex flex-row-reverse gap-xs w-full justify-between mb-lg" id="otp-container">
+<input class="otp-input w-12 h-14 text-center text-headline-md font-headline-md bg-white border-2 border-outline-variant rounded-lg transition-all" maxlength="1" pattern="\d*" type="text"/>
+<input class="otp-input w-12 h-14 text-center text-headline-md font-headline-md bg-white border-2 border-outline-variant rounded-lg transition-all" maxlength="1" pattern="\d*" type="text"/>
+<input class="otp-input w-12 h-14 text-center text-headline-md font-headline-md bg-white border-2 border-outline-variant rounded-lg transition-all" maxlength="1" pattern="\d*" type="text"/>
+<input class="otp-input w-12 h-14 text-center text-headline-md font-headline-md bg-white border-2 border-outline-variant rounded-lg transition-all" maxlength="1" pattern="\d*" type="text"/>
+<input class="otp-input w-12 h-14 text-center text-headline-md font-headline-md bg-white border-2 border-outline-variant rounded-lg transition-all" maxlength="1" pattern="\d*" type="text"/>
+<input class="otp-input w-12 h-14 text-center text-headline-md font-headline-md bg-white border-2 border-outline-variant rounded-lg transition-all" maxlength="1" pattern="\d*" type="text"/>
+</div>
+<!-- Countdown & Resend -->
+<div class="w-full flex flex-col items-center gap-md">
+<div class="flex items-center gap-sm text-secondary font-bold" id="countdown-wrapper">
+<span class="material-symbols-outlined text-[20px]">timer</span>
+<span class="font-label-md text-label-md" id="timer">02:00</span>
+</div>
+<button class="font-label-md text-label-md text-on-surface-variant opacity-50 cursor-not-allowed transition-all" disabled="" id="resend-btn">
+                لم تستلم الكود؟ <span class="text-secondary-container underline decoration-2 underline-offset-4">إعادة الإرسال</span>
+</button>
+</div>
+</main>
+<!-- Fixed Action Area -->
+<div class="fixed bottom-0 w-full max-w-md p-margin-mobile glass-panel rounded-t-3xl shadow-[0px_-8px_30px_rgba(16,35,63,0.12)] z-20">
+<button class="w-full bg-secondary-container text-white font-headline-md text-headline-md h-14 rounded-xl flex items-center justify-center gap-sm active:scale-95 transition-transform shadow-lg shadow-secondary-container/20">
+<span>تأكيد الرمز</span>
+<span class="material-symbols-outlined">verified</span>
+</button>
+<p class="mt-md text-center font-caption text-caption text-on-surface-variant">
+            باستخدامك للتطبيق، أنت توافق على شروط الخدمة وسياسة الخصوصية لـ مايو ماركت.
+        </p>
+</div>
+<!-- Background Decoration -->
+<div class="fixed -bottom-32 -left-32 w-64 h-64 bg-primary rounded-full blur-[120px] opacity-10 pointer-events-none"></div>
+<div class="fixed -top-32 -right-32 w-64 h-64 bg-secondary rounded-full blur-[120px] opacity-10 pointer-events-none"></div>
+<script>
+        // OTP Focus Logic
+        const inputs = document.querySelectorAll('.otp-input');
+        inputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (e.target.value.length === 1 && index < inputs.length - 1) {
+                    inputs[index + 1].focus();
+                }
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                    inputs[index - 1].focus();
+                }
+            });
+        });
+
+        // Timer Logic
+        let secondsLeft = 120;
+        const timerEl = document.getElementById('timer');
+        const resendBtn = document.getElementById('resend-btn');
+
+        const updateTimer = () => {
+            const mins = Math.floor(secondsLeft / 60);
+            const secs = secondsLeft % 60;
+            timerEl.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            
+            if (secondsLeft === 0) {
+                clearInterval(timerInterval);
+                resendBtn.disabled = false;
+                resendBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                resendBtn.classList.add('cursor-pointer');
+                document.getElementById('countdown-wrapper').classList.add('hidden');
+            } else {
+                secondsLeft--;
+            }
+        };
+
+        const timerInterval = setInterval(updateTimer, 1000);
+
+        // Micro-interaction on buttons
+        document.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('touchstart', () => {
+                btn.classList.add('scale-95');
+            });
+            btn.addEventListener('touchend', () => {
+                btn.classList.remove('scale-95');
+            });
+        });
+    </script>
+</body></html>

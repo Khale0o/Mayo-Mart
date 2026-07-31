@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-lowest": "#ffffff",
+                    "surface-variant": "#e4e2e5",
+                    "on-secondary-container": "#5e2700",
+                    "surface-dim": "#dbd9dc",
+                    "background": "#fbf9fb",
+                    "primary-fixed": "#d6e3ff",
+                    "on-secondary-fixed": "#331200",
+                    "tertiary": "#001009",
+                    "tertiary-container": "#00291b",
+                    "on-primary-container": "#798bac",
+                    "tertiary-fixed-dim": "#58ddac",
+                    "inverse-on-surface": "#f2f0f3",
+                    "on-primary-fixed": "#071b37",
+                    "surface-container-highest": "#e4e2e5",
+                    "on-error-container": "#93000a",
+                    "primary": "#000d23",
+                    "surface-bright": "#fbf9fb",
+                    "secondary-fixed": "#ffdbca",
+                    "on-tertiary-fixed-variant": "#00513a",
+                    "on-secondary-fixed-variant": "#773300",
+                    "surface-container": "#efedf0",
+                    "secondary-container": "#ff7a1b",
+                    "surface-container-low": "#f5f3f6",
+                    "on-secondary": "#ffffff",
+                    "secondary": "#9c4500",
+                    "outline": "#75777e",
+                    "tertiary-fixed": "#77fac7",
+                    "on-primary-fixed-variant": "#364765",
+                    "primary-fixed-dim": "#b5c7eb",
+                    "error": "#ba1a1a",
+                    "outline-variant": "#c5c6ce",
+                    "secondary-fixed-dim": "#ffb68e",
+                    "surface-container-high": "#e9e7ea",
+                    "inverse-primary": "#b5c7eb",
+                    "on-background": "#1b1b1e",
+                    "on-error": "#ffffff",
+                    "surface-tint": "#4d5f7e",
+                    "primary-container": "#10233f",
+                    "on-surface-variant": "#44474d",
+                    "surface": "#fbf9fb",
+                    "on-tertiary": "#ffffff",
+                    "on-surface": "#1b1b1e",
+                    "on-primary": "#ffffff",
+                    "error-container": "#ffdad6",
+                    "inverse-surface": "#303033",
+                    "on-tertiary-container": "#009d73",
+                    "on-tertiary-fixed": "#002115"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "gutter": "16px",
+                    "margin-mobile": "20px",
+                    "xl": "32px",
+                    "sm": "8px",
+                    "base": "8px",
+                    "xs": "4px",
+                    "lg": "24px"
+            },
+            "fontFamily": {
+                    "headline-lg": ["Cairo"],
+                    "caption": ["Cairo"],
+                    "label-md": ["Cairo"],
+                    "headline-md": ["Cairo"],
+                    "body-lg": ["Cairo"],
+                    "display-ar": ["Cairo"],
+                    "body-md": ["Cairo"]
+            },
+            "fontSize": {
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "caption": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "500"}],
+                    "display-ar": ["32px", {"lineHeight": "44px", "fontWeight": "800"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+      body {
+        background-color: #f7f4ee; /* Warm Off-White Level 0 */
+        font-family: 'Cairo', sans-serif;
+        overflow: hidden;
+      }
+      .kinetic-shadow {
+        box-shadow: 0px 4px 20px rgba(16, 35, 63, 0.06);
+      }
+      .stop-marker-dashed {
+        background-image: linear-gradient(to bottom, #000d23 50%, transparent 50%);
+        background-position: right;
+        background-size: 2px 10px;
+        background-repeat: repeat-y;
+      }
+      .active-pulse {
+        animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      @keyframes pulse-ring {
+        0% { transform: scale(.95); opacity: 1; }
+        50% { transform: scale(1.1); opacity: 0.5; }
+        100% { transform: scale(.95); opacity: 1; }
+      }
+      .runner-bounce {
+        animation: runner-move 3s ease-in-out infinite;
+      }
+      @keyframes runner-move {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-8px); }
+      }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+<main class="w-[390px] h-[844px] bg-surface relative overflow-hidden flex flex-col">
+<!-- Header Branding -->
+<header class="flex flex-row-reverse justify-between items-center w-full px-margin-mobile h-20 pt-8 z-50">
+<img alt="Mayo Market Logo" class="h-10 w-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoAXlMjsnMmVokuvy2oXEg3u54cZ1_qPlBVrPfChaf12c7yir_bo-zXz6f9185gcAvN919g7KBcNKEmSzRotEoUhBJ4Yaq1K0KWQbVoka3VLQ6Bt2NgFIJCWJqbjqsgFhv7kGzPeI1pEcf0OXVG7vEFTnLLJxt3zbhMd6WnP2eXNdJKltUTrKJgUjJ0_4bSoFjAJ7uxGV0sENr89BZOwHFw0yi_Owx20WtqVb65cUjzT2h4XYdkArj"/>
+<button class="text-secondary font-label-md text-label-md hover:bg-secondary/10 px-4 py-2 rounded-xl transition-all">تخطي</button>
+</header>
+<!-- Visual Canvas: Kinetic Urbanism Stops -->
+<section class="flex-grow flex items-center justify-center relative px-10">
+<div class="relative w-full h-[320px] flex flex-col items-center">
+<!-- Timeline Line -->
+<div class="absolute right-1/2 translate-x-1/2 top-10 bottom-10 w-0.5 border-r-2 border-dashed border-primary/20"></div>
+<!-- Stop A (Completed) -->
+<div class="z-10 flex flex-col items-center mb-auto">
+<div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white font-bold mb-2 shadow-lg">
+<span class="material-symbols-outlined">check_circle</span>
+</div>
+<div class="bg-white px-4 py-2 rounded-xl kinetic-shadow border border-surface-variant">
+<p class="font-label-md text-label-md text-primary">تأكيد الطلب</p>
+</div>
+</div>
+<!-- Stop B (Active) -->
+<div class="z-20 flex flex-col items-center my-auto relative">
+<!-- The Runner Concept Visualization -->
+<div class="absolute -right-24 top-0 runner-bounce">
+<div class="bg-secondary-container text-on-secondary-container p-3 rounded-2xl shadow-xl flex items-center gap-2">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">directions_run</span>
+<span class="font-label-md text-label-md">جاري التنفيذ</span>
+</div>
+</div>
+<div class="w-16 h-16 rounded-full bg-secondary-container border-4 border-white active-pulse flex items-center justify-center text-white mb-2 shadow-xl">
+<span class="material-symbols-outlined text-white text-3xl" style="font-variation-settings: 'FILL' 1;">person_pin_circle</span>
+</div>
+<div class="bg-primary px-4 py-2 rounded-xl shadow-lg">
+<p class="font-label-md text-label-md text-white">مندوبك في الطريق</p>
+</div>
+</div>
+<!-- Stop C (Pending) -->
+<div class="z-10 flex flex-col items-center mt-auto opacity-40">
+<div class="w-12 h-12 rounded-full border-2 border-primary bg-white flex items-center justify-center text-primary font-bold mb-2">
+<span class="material-symbols-outlined">schedule</span>
+</div>
+<div class="bg-white px-4 py-2 rounded-xl kinetic-shadow border border-surface-variant">
+<p class="font-label-md text-label-md text-primary">تم التوصيل</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Text Content -->
+<section class="px-margin-mobile text-center mb-12">
+<h1 class="font-display-ar text-display-ar text-primary mb-4 leading-tight">
+        مندوب واحد<br/>يخلصهم بالترتيب
+      </h1>
+<p class="font-body-md text-body-md text-on-surface-variant px-6">
+        تابع طلبك من التأكيد لحد ما يتسند لمندوب مناسب يضمن لك وصول أسرع وأذكى.
+      </p>
+</section>
+<!-- Footer Controls -->
+<footer class="px-margin-mobile pb-12">
+<!-- Page Indicators -->
+<div class="flex justify-center gap-2 mb-8">
+<div class="w-2 h-2 rounded-full bg-outline-variant"></div>
+<div class="w-2 h-2 rounded-full bg-outline-variant"></div>
+<div class="w-8 h-2 rounded-full bg-secondary transition-all"></div>
+</div>
+<!-- Action Cluster -->
+<div class="flex flex-col gap-4">
+<button class="w-full h-14 bg-secondary-container hover:bg-secondary text-white font-headline-md text-headline-md rounded-xl transition-all shadow-lg active:scale-95 duration-150" onclick="this.classList.add('scale-95')">
+          يلا نبدأ
+        </button>
+<button class="w-full h-14 border-2 border-primary text-primary font-label-md text-label-md rounded-xl hover:bg-primary/5 transition-all active:scale-95 duration-150" onclick="this.classList.add('scale-95')">
+          رجوع
+        </button>
+</div>
+</footer>
+<!-- Subtle Grain/Texture Overlay for "Premium" feel -->
+<div class="absolute inset-0 pointer-events-none opacity-[0.03] mix-blend-multiply bg-[url('https://www.transparenttextures.com/patterns/asfalt-dark.png')]"></div>
+</main>
+<script>
+    // Simple micro-interaction for buttons
+    document.querySelectorAll('button').forEach(button => {
+      button.addEventListener('touchstart', () => {
+        button.style.transform = 'scale(0.97)';
+      });
+      button.addEventListener('touchend', () => {
+        button.style.transform = 'scale(1)';
+      });
+    });
+
+    // Animate the progression line based on time
+    const dots = document.querySelectorAll('.active-pulse');
+    setInterval(() => {
+        dots.forEach(dot => {
+            dot.style.boxShadow = `0 0 20px ${Math.random() > 0.5 ? '#ff7a1b44' : '#ff7a1b22'}`;
+        });
+    }, 1000);
+  </script>
+</body></html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+
+<html class="light" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Mayo Market - Onboarding</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-lowest": "#ffffff",
+                        "surface-variant": "#e4e2e5",
+                        "on-secondary-container": "#5e2700",
+                        "surface-dim": "#dbd9dc",
+                        "background": "#fbf9fb",
+                        "primary-fixed": "#d6e3ff",
+                        "on-secondary-fixed": "#331200",
+                        "tertiary": "#001009",
+                        "tertiary-container": "#00291b",
+                        "on-primary-container": "#798bac",
+                        "tertiary-fixed-dim": "#58ddac",
+                        "inverse-on-surface": "#f2f0f3",
+                        "on-primary-fixed": "#071b37",
+                        "surface-container-highest": "#e4e2e5",
+                        "on-error-container": "#93000a",
+                        "primary": "#000d23",
+                        "surface-bright": "#fbf9fb",
+                        "secondary-fixed": "#ffdbca",
+                        "on-tertiary-fixed-variant": "#00513a",
+                        "on-secondary-fixed-variant": "#773300",
+                        "surface-container": "#efedf0",
+                        "secondary-container": "#ff7a1b",
+                        "surface-container-low": "#f5f3f6",
+                        "on-secondary": "#ffffff",
+                        "secondary": "#9c4500",
+                        "outline": "#75777e",
+                        "tertiary-fixed": "#77fac7",
+                        "on-primary-fixed-variant": "#364765",
+                        "primary-fixed-dim": "#b5c7eb",
+                        "error": "#ba1a1a",
+                        "outline-variant": "#c5c6ce",
+                        "secondary-fixed-dim": "#ffb68e",
+                        "surface-container-high": "#e9e7ea",
+                        "inverse-primary": "#b5c7eb",
+                        "on-background": "#1b1b1e",
+                        "on-error": "#ffffff",
+                        "surface-tint": "#4d5f7e",
+                        "primary-container": "#10233f",
+                        "on-surface-variant": "#44474d",
+                        "surface": "#fbf9fb",
+                        "on-tertiary": "#ffffff",
+                        "on-surface": "#1b1b1e",
+                        "on-primary": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "inverse-surface": "#303033",
+                        "on-tertiary-container": "#009d73",
+                        "on-tertiary-fixed": "#002115"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "md": "16px",
+                        "gutter": "16px",
+                        "margin-mobile": "20px",
+                        "xl": "32px",
+                        "sm": "8px",
+                        "base": "8px",
+                        "xs": "4px",
+                        "lg": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Cairo"],
+                        "caption": ["Cairo"],
+                        "label-md": ["Cairo"],
+                        "headline-md": ["Cairo"],
+                        "body-lg": ["Cairo"],
+                        "display-ar": ["Cairo"],
+                        "body-md": ["Cairo"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                        "caption": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                        "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "500"}],
+                        "display-ar": ["32px", {"lineHeight": "44px", "fontWeight": "800"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .kinetic-bg {
+            background-color: #f7f4ee;
+            background-image: radial-gradient(circle at 0% 0%, #ff7a1b10 0%, transparent 50%),
+                              radial-gradient(circle at 100% 100%, #10233f08 0%, transparent 50%);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .onboarding-shadow {
+            box-shadow: 0px 4px 20px rgba(16, 35, 63, 0.06);
+        }
+        @keyframes dash {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+        .route-line {
+            stroke-dasharray: 8;
+            animation: dash 5s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md overflow-hidden selection:bg-secondary-fixed">
+<!-- Shell logic: Navigation is suppressed for Onboarding screens as per mandate -->
+<main class="relative h-screen w-full max-w-[390px] mx-auto kinetic-bg flex flex-col items-center">
+<!-- Header Branding -->
+<header class="w-full flex justify-center py-xl mt-4">
+<img alt="Mayo Market Logo" class="h-16 w-16 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoAXlMjsnMmVokuvy2oXEg3u54cZ1_qPlBVrPfChaf12c7yir_bo-zXz6f9185gcAvN919g7KBcNKEmSzRotEoUhBJ4Yaq1K0KWQbVoka3VLQ6Bt2NgFIJCWJqbjqsgFhv7kGzPeI1pEcf0OXVG7vEFTnLLJxt3zbhMd6WnP2eXNdJKltUTrKJgUjJ0_4bSoFjAJ7uxGV0sENr89BZOwHFw0yi_Owx20WtqVb65cUjzT2h4XYdkArj"/>
+</header>
+<!-- Visual Canvas: Multi-Stop Kinetic Urbanism Illustration -->
+<div class="flex-1 w-full flex flex-col items-center justify-center px-margin-mobile relative">
+<div class="relative w-full h-64 flex items-center justify-center">
+<!-- Animated Connection Line -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" viewbox="0 0 300 200">
+<path class="route-line" d="M50 150 Q 150 50 250 150" fill="none" stroke="#ff7a1b" stroke-dasharray="10 10" stroke-width="3"></path>
+<!-- Stop Markers -->
+<circle cx="50" cy="150" fill="#000d23" r="8"></circle>
+<circle cx="150" cy="100" fill="#ff7a1b" r="8"></circle>
+<circle cx="250" cy="150" fill="#000d23" r="8"></circle>
+</svg>
+<!-- Kinetic Cards Floating along the route -->
+<div class="z-10 flex gap-gutter items-center">
+<!-- Delivery Card -->
+<div class="bg-surface-container-lowest onboarding-shadow p-4 rounded-xl flex flex-col items-center gap-2 transform -translate-y-12 rotate-[-4deg]">
+<span class="material-symbols-outlined text-secondary-container text-[32px]">shopping_bag</span>
+<div class="w-8 h-1 bg-secondary-container/20 rounded-full"></div>
+</div>
+<!-- Middle "Active" Card -->
+<div class="bg-secondary-container onboarding-shadow p-6 rounded-xl flex flex-col items-center gap-2 z-20 transform scale-110">
+<span class="material-symbols-outlined text-on-primary text-[40px]">package_2</span>
+<div class="w-12 h-1 bg-on-primary/30 rounded-full"></div>
+</div>
+<!-- Document/Service Card -->
+<div class="bg-surface-container-lowest onboarding-shadow p-4 rounded-xl flex flex-col items-center gap-2 transform translate-y-12 rotate-[4deg]">
+<span class="material-symbols-outlined text-primary text-[32px]">description</span>
+<div class="w-8 h-1 bg-primary/10 rounded-full"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Text Content Area (Tonal Layering Inset) -->
+<section class="w-full bg-surface-container-lowest rounded-t-[40px] px-margin-mobile pt-xl pb-12 onboarding-shadow flex flex-col items-center text-center">
+<h1 class="font-headline-lg text-headline-lg text-primary mb-md">
+                مشاويرك وطلباتك في مكان واحد
+            </h1>
+<p class="font-body-md text-on-surface-variant max-w-[280px] leading-relaxed mb-xl">
+                اطلب شراء او استلام او توصيل من نفس التطبيق بسهولة وسرعة فائقة
+            </p>
+<!-- Page Indicators -->
+<div class="flex gap-2 mb-xl">
+<div class="w-8 h-2 bg-secondary-container rounded-full transition-all"></div>
+<div class="w-2 h-2 bg-surface-variant rounded-full"></div>
+<div class="w-2 h-2 bg-surface-variant rounded-full"></div>
+</div>
+<!-- Action Buttons (Egyptian Kinetic Urbanism Style) -->
+<div class="w-full flex flex-col gap-4">
+<button class="w-full h-[56px] bg-secondary-container text-on-primary font-bold text-body-lg rounded-xl flex items-center justify-center active:scale-95 transition-transform">
+                    التالي
+                </button>
+<button class="w-full h-[56px] text-primary font-semibold text-body-md rounded-xl flex items-center justify-center hover:bg-surface-variant/20 transition-colors">
+                    تخطي
+                </button>
+</div>
+</section>
+</main>
+<script>
+        // Micro-interaction for buttons
+        document.querySelectorAll('button').forEach(button => {
+            button.addEventListener('touchstart', function() {
+                this.classList.add('scale-95');
+            });
+            button.addEventListener('touchend', function() {
+                this.classList.remove('scale-95');
+            });
+        });
+
+        // Simple animation logic for floating cards
+        const cards = document.querySelectorAll('.onboarding-shadow');
+        let floatY = 0;
+        function animate() {
+            floatY += 0.05;
+            cards.forEach((card, index) => {
+                const offset = Math.sin(floatY + index) * 5;
+                card.style.transform += ` translateY(${offset}px)`;
+            });
+            requestAnimationFrame(animate);
+        }
+        // Disabled pure JS frame animation to prioritize CSS performance on mobile shells, 
+        // using CSS animations for the route line instead.
+    </script>
+</body></html>

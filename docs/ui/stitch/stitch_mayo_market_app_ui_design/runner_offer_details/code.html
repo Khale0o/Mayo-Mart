@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+
+<html class="light" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-lowest": "#ffffff",
+                    "surface-variant": "#e4e2e5",
+                    "on-secondary-container": "#5e2700",
+                    "surface-dim": "#dbd9dc",
+                    "background": "#fbf9fb",
+                    "primary-fixed": "#d6e3ff",
+                    "on-secondary-fixed": "#331200",
+                    "tertiary": "#001009",
+                    "tertiary-container": "#00291b",
+                    "on-primary-container": "#798bac",
+                    "tertiary-fixed-dim": "#58ddac",
+                    "inverse-on-surface": "#f2f0f3",
+                    "on-primary-fixed": "#071b37",
+                    "surface-container-highest": "#e4e2e5",
+                    "on-error-container": "#93000a",
+                    "primary": "#000d23",
+                    "surface-bright": "#fbf9fb",
+                    "secondary-fixed": "#ffdbca",
+                    "on-tertiary-fixed-variant": "#00513a",
+                    "on-secondary-fixed-variant": "#773300",
+                    "surface-container": "#efedf0",
+                    "secondary-container": "#ff7a1b",
+                    "surface-container-low": "#f5f3f6",
+                    "on-secondary": "#ffffff",
+                    "secondary": "#9c4500",
+                    "outline": "#75777e",
+                    "tertiary-fixed": "#77fac7",
+                    "on-primary-fixed-variant": "#364765",
+                    "primary-fixed-dim": "#b5c7eb",
+                    "error": "#ba1a1a",
+                    "outline-variant": "#c5c6ce",
+                    "secondary-fixed-dim": "#ffb68e",
+                    "surface-container-high": "#e9e7ea",
+                    "inverse-primary": "#b5c7eb",
+                    "on-background": "#1b1b1e",
+                    "on-error": "#ffffff",
+                    "surface-tint": "#4d5f7e",
+                    "primary-container": "#10233f",
+                    "on-surface-variant": "#44474d",
+                    "surface": "#fbf9fb",
+                    "on-tertiary": "#ffffff",
+                    "on-surface": "#1b1b1e",
+                    "on-primary": "#ffffff",
+                    "error-container": "#ffdad6",
+                    "inverse-surface": "#303033",
+                    "on-tertiary-container": "#009d73",
+                    "on-tertiary-fixed": "#002115"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "gutter": "16px",
+                    "margin-mobile": "20px",
+                    "xl": "32px",
+                    "sm": "8px",
+                    "base": "8px",
+                    "xs": "4px",
+                    "lg": "24px"
+            },
+            "fontFamily": {
+                    "headline-lg": ["Cairo"],
+                    "caption": ["Cairo"],
+                    "label-md": ["Cairo"],
+                    "headline-md": ["Cairo"],
+                    "body-lg": ["Cairo"],
+                    "display-ar": ["Cairo"],
+                    "body-md": ["Cairo"]
+            },
+            "fontSize": {
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "caption": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "500"}],
+                    "display-ar": ["32px", {"lineHeight": "44px", "fontWeight": "800"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f7f4ee; /* Warm Off-White Level 0 */
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .timeline-line {
+            background-image: linear-gradient(to bottom, #000d23 50%, transparent 50%);
+            background-size: 2px 8px;
+            background-repeat: repeat-y;
+        }
+        .card-shadow {
+            box-shadow: 0px 4px 20px rgba(16, 35, 63, 0.06);
+        }
+        .active-btn-press:active {
+            transform: scale(0.96);
+            transition: transform 0.1s ease;
+        }
+    </style>
+</head>
+<body class="max-w-[390px] min-h-[844px] mx-auto bg-background text-on-surface flex flex-col relative overflow-x-hidden pb-32">
+<!-- Top AppBar (Injected from JSON Rules) -->
+<header class="bg-surface dark:bg-surface-dim shadow-[0px_4px_20px_rgba(16,35,63,0.06)] flex flex-row-reverse justify-between items-center w-full px-margin-mobile h-14 z-50 sticky top-0">
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-variant/50 transition-colors active:scale-95 transition-transform duration-150">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed" data-icon="arrow_forward">arrow_forward</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-bold text-right text-primary">تفاصيل العرض</h1>
+</div>
+<div class="font-display-ar text-display-ar font-extrabold text-secondary dark:text-secondary-fixed text-[20px] leading-tight">
+            مايو
+        </div>
+</header>
+<main class="flex-grow px-margin-mobile pt-lg flex flex-col gap-lg">
+<!-- Offer Summary Header -->
+<section class="flex flex-col gap-sm">
+<div class="flex justify-between items-end">
+<div>
+<span class="font-caption text-caption text-on-surface-variant">ربح العرض التقريبي</span>
+<h2 class="font-display-ar text-display-ar text-secondary">١٤٥.٠٠ ج.م</h2>
+</div>
+<div class="bg-secondary-container/10 px-md py-xs rounded-xl flex items-center gap-xs border border-secondary-container/20">
+<span class="material-symbols-outlined text-secondary-container text-[18px]" data-icon="timer">timer</span>
+<span class="font-label-md text-label-md text-secondary-container font-bold" id="countdown">04:59</span>
+</div>
+</div>
+</section>
+<!-- Map Quick Look (High Contrast Context) -->
+<section class="w-full h-44 rounded-xl overflow-hidden card-shadow relative">
+<div class="absolute inset-0 bg-cover bg-center" data-location="Cairo, Egypt" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAhvzvpEcjj_xxGi6S-VJWpWg0u45kQgHgv8I9Hs1y9rbCA2xl898L6J9q-pu-z7xSUJZYqN9LDmRKuGNhphmXzTcb1Kyjj_VEUTBw-32XzPTCjs5Lhq9wOele-sEursCwLrmIdI4J4n22pUnrxoYUXNQZz2GtX8ujl9sEE2GIqW5oRZMi7NKJ7zgegO9dGOQcfY3BVs23TEsUH_CEWbJIcPtElnGuAgr6eZ8SIj4QLFM6kvGobfbBK')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/40 to-transparent"></div>
+<div class="absolute bottom-md right-md left-md flex justify-between items-center">
+<div class="flex gap-md">
+<div class="flex flex-col">
+<span class="font-caption text-white opacity-80">المسافة</span>
+<span class="font-label-md text-white">١٢.٤ كم</span>
+</div>
+<div class="flex flex-col border-r border-white/20 pr-md">
+<span class="font-caption text-white opacity-80">الوقت</span>
+<span class="font-label-md text-white">٤٥ دقيقة</span>
+</div>
+</div>
+<div class="bg-white/20 backdrop-blur-md px-md py-1 rounded-full text-white font-label-md">
+                    ٣ محطات
+                </div>
+</div>
+</section>
+<!-- Multi-Stop Timeline -->
+<section class="flex flex-col gap-md bg-white rounded-xl p-md card-shadow border border-surface-container">
+<h3 class="font-label-md text-label-md text-primary opacity-60 px-xs">مسار الرحلة والمهام</h3>
+<div class="relative flex flex-col gap-0">
+<!-- Line -->
+<div class="absolute right-[11px] top-4 bottom-4 w-[2px] timeline-line"></div>
+<!-- Stop A -->
+<div class="relative flex items-start gap-lg pb-xl">
+<div class="z-10 w-6 h-6 rounded-full bg-secondary flex items-center justify-center font-bold text-white text-[12px] ring-4 ring-secondary/20">أ</div>
+<div class="flex flex-col gap-xs flex-1">
+<div class="flex justify-between items-start">
+<h4 class="font-label-md text-label-md text-on-surface">متجر السوبر ماركت</h4>
+<span class="font-caption text-caption bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">استلام</span>
+</div>
+<p class="font-caption text-caption text-outline">شارع التسعين الشمالي، التجمع الخامس</p>
+<div class="mt-xs bg-background p-sm rounded-lg flex items-center gap-xs">
+<span class="material-symbols-outlined text-[16px] text-primary" data-icon="shopping_basket">shopping_basket</span>
+<span class="font-caption text-caption text-primary">استلام طلب رقم #٤٤٣٢</span>
+</div>
+</div>
+</div>
+<!-- Stop B -->
+<div class="relative flex items-start gap-lg pb-xl">
+<div class="z-10 w-6 h-6 rounded-full bg-primary flex items-center justify-center font-bold text-white text-[12px] ring-4 ring-primary/10">ب</div>
+<div class="flex flex-col gap-xs flex-1">
+<div class="flex justify-between items-start">
+<h4 class="font-label-md text-label-md text-on-surface">نقطة توزيع وسيطة</h4>
+<span class="font-caption text-caption bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">تبادل</span>
+</div>
+<p class="font-caption text-caption text-outline">ميدان الحجاز، مصر الجديدة</p>
+<div class="mt-xs bg-background p-sm rounded-lg flex items-center gap-xs">
+<span class="material-symbols-outlined text-[16px] text-primary" data-icon="package_2">package_2</span>
+<span class="font-caption text-caption text-primary">تسليم الشحنة للمندوب رقم ٣</span>
+</div>
+</div>
+</div>
+<!-- Stop C -->
+<div class="relative flex items-start gap-lg">
+<div class="z-10 w-6 h-6 rounded-full bg-primary-container flex items-center justify-center font-bold text-white text-[12px] ring-4 ring-primary-container/10">ج</div>
+<div class="flex flex-col gap-xs flex-1">
+<div class="flex justify-between items-start">
+<h4 class="font-label-md text-label-md text-on-surface">منزل العميل</h4>
+<span class="font-caption text-caption bg-on-tertiary-container/10 px-2 py-0.5 rounded text-on-tertiary-container">تسليم نهائي</span>
+</div>
+<p class="font-caption text-caption text-outline">كمبوند سوديك، الشيخ زايد</p>
+<div class="mt-xs bg-background p-sm rounded-lg flex items-center gap-xs">
+<span class="material-symbols-outlined text-[16px] text-primary" data-icon="payments">payments</span>
+<span class="font-caption text-caption text-primary">تحصيل ٤٥٠ ج.م نقداً</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Insights / Details Grid -->
+<section class="grid grid-cols-2 gap-md">
+<div class="bg-white p-md rounded-xl card-shadow border border-surface-container flex flex-col gap-xs">
+<span class="material-symbols-outlined text-secondary" data-icon="local_gas_station">local_gas_station</span>
+<span class="font-caption text-outline">تكلفة الوقود المقدرة</span>
+<span class="font-label-md text-primary">~ ٣٥ ج.م</span>
+</div>
+<div class="bg-white p-md rounded-xl card-shadow border border-surface-container flex flex-col gap-xs">
+<span class="material-symbols-outlined text-on-tertiary-container" data-icon="verified">verified</span>
+<span class="font-caption text-outline">نقاط الخبرة</span>
+<span class="font-label-md text-primary">+١٥٠ نقطة</span>
+</div>
+</section>
+</main>
+<!-- Action Bar (Sticky Bottom) -->
+<footer class="fixed bottom-0 left-0 w-full bg-white card-shadow z-[60] p-md flex flex-col gap-md rounded-t-xl border-t border-surface-variant">
+<div class="flex gap-md">
+<!-- Secondary Reject Button -->
+<button class="flex-1 py-4 rounded-xl border-2 border-primary text-primary font-bold active-btn-press flex items-center justify-center gap-xs">
+<span>ارفض</span>
+</button>
+<!-- Primary Accept Button -->
+<button class="flex-[2.5] py-4 rounded-xl bg-on-tertiary-container text-white font-bold active-btn-press flex items-center justify-center gap-md shadow-lg shadow-on-tertiary-container/20">
+<span class="material-symbols-outlined" data-icon="check_circle">check_circle</span>
+<span>اقبل الطلب</span>
+</button>
+</div>
+<!-- Safe Area Spacer -->
+<div class="h-2 w-16 bg-surface-variant mx-auto rounded-full"></div>
+</footer>
+<script>
+        // Micro-interaction: Countdown Timer
+        function startTimer(duration, display) {
+            let timer = duration, minutes, seconds;
+            setInterval(function () {
+                minutes = parseInt(timer / 60, 10);
+                seconds = parseInt(timer % 60, 10);
+
+                minutes = minutes < 10 ? "0" + minutes : minutes;
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+
+                display.textContent = minutes + ":" + seconds;
+
+                if (--timer < 0) {
+                    timer = 0;
+                    display.parentElement.classList.add('animate-pulse', 'bg-error-container', 'border-error');
+                    display.classList.add('text-error');
+                }
+            }, 1000);
+        }
+
+        window.onload = function () {
+            let fiveMinutes = 60 * 4 + 59,
+                display = document.querySelector('#countdown');
+            startTimer(fiveMinutes, display);
+        };
+
+        // Interactive "Accept" feedback
+        const acceptBtn = document.querySelector('.bg-on-tertiary-container');
+        acceptBtn.addEventListener('click', function() {
+            this.innerHTML = '<span class="material-symbols-outlined animate-spin" data-icon="refresh">refresh</span> جاري القبول...';
+            setTimeout(() => {
+                this.innerHTML = '<span class="material-symbols-outlined" data-icon="done_all">done_all</span> تم القبول';
+                this.classList.replace('bg-on-tertiary-container', 'bg-green-600');
+            }, 1500);
+        });
+    </script>
+</body></html>

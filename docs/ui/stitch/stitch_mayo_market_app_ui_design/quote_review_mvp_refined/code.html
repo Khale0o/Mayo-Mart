@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=390, height=844, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-lowest": "#ffffff",
+                    "surface-variant": "#e4e2e5",
+                    "on-secondary-container": "#5e2700",
+                    "surface-dim": "#dbd9dc",
+                    "background": "#fbf9fb",
+                    "primary-fixed": "#d6e3ff",
+                    "on-secondary-fixed": "#331200",
+                    "tertiary": "#001009",
+                    "tertiary-container": "#00291b",
+                    "on-primary-container": "#798bac",
+                    "tertiary-fixed-dim": "#58ddac",
+                    "inverse-on-surface": "#f2f0f3",
+                    "on-primary-fixed": "#071b37",
+                    "surface-container-highest": "#e4e2e5",
+                    "on-error-container": "#93000a",
+                    "primary": "#000d23",
+                    "surface-bright": "#fbf9fb",
+                    "secondary-fixed": "#ffdbca",
+                    "on-tertiary-fixed-variant": "#00513a",
+                    "on-secondary-fixed-variant": "#773300",
+                    "surface-container": "#efedf0",
+                    "secondary-container": "#ff7a1b",
+                    "surface-container-low": "#f5f3f6",
+                    "on-secondary": "#ffffff",
+                    "secondary": "#9c4500",
+                    "outline": "#75777e",
+                    "tertiary-fixed": "#77fac7",
+                    "on-primary-fixed-variant": "#364765",
+                    "primary-fixed-dim": "#b5c7eb",
+                    "error": "#ba1a1a",
+                    "outline-variant": "#c5c6ce",
+                    "secondary-fixed-dim": "#ffb68e",
+                    "surface-container-high": "#e9e7ea",
+                    "inverse-primary": "#b5c7eb",
+                    "on-background": "#1b1b1e",
+                    "on-error": "#ffffff",
+                    "surface-tint": "#4d5f7e",
+                    "primary-container": "#10233f",
+                    "on-surface-variant": "#44474d",
+                    "surface": "#fbf9fb",
+                    "on-tertiary": "#ffffff",
+                    "on-surface": "#1b1b1e",
+                    "on-primary": "#ffffff",
+                    "error-container": "#ffdad6",
+                    "inverse-surface": "#303033",
+                    "on-tertiary-container": "#009d73",
+                    "on-tertiary-fixed": "#002115"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "gutter": "16px",
+                    "margin-mobile": "20px",
+                    "xl": "32px",
+                    "sm": "8px",
+                    "base": "8px",
+                    "xs": "4px",
+                    "lg": "24px"
+            },
+            "fontFamily": {
+                    "headline-lg": ["Cairo"],
+                    "caption": ["Cairo"],
+                    "label-md": ["Cairo"],
+                    "headline-md": ["Cairo"],
+                    "body-lg": ["Cairo"],
+                    "display-ar": ["Cairo"],
+                    "body-md": ["Cairo"]
+            },
+            "fontSize": {
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "caption": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "500"}],
+                    "display-ar": ["32px", {"lineHeight": "44px", "fontWeight": "800"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f7f4ee; /* Brand Level 0 Background */
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .kinetic-shadow {
+            box-shadow: 0px 4px 20px rgba(16, 35, 63, 0.06);
+        }
+        .kinetic-shadow-deep {
+            box-shadow: 0px 8px 30px rgba(16, 35, 63, 0.12);
+        }
+        .timeline-connector {
+            background-image: linear-gradient(to bottom, #000d23 50%, transparent 50%);
+            background-size: 2px 8px;
+            background-repeat: repeat-y;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen max-w-[390px] mx-auto overflow-x-hidden">
+<!-- Top App Bar -->
+<header class="bg-surface sticky top-0 z-50 flex flex-row-reverse justify-between items-center w-full px-margin-mobile h-14 shadow-[0px_4px_20px_rgba(16,35,63,0.06)]">
+<div class="flex items-center gap-4">
+<h1 class="font-headline-md text-headline-md font-bold text-right text-primary">راجع طلبك</h1>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full active:scale-95 transition-transform hover:bg-surface-variant/50">
+<span class="material-symbols-outlined text-primary" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</header>
+<main class="flex-grow pb-32">
+<!-- Map Snippet -->
+<section class="w-full h-48 relative overflow-hidden">
+<div class="w-full h-full bg-surface-container-highest" data-location="Cairo, Egypt" style=""><div class="relative w-full h-full flex items-center justify-center bg-surface-container-low overflow-hidden">
+<!-- Abstract Route Line -->
+<svg class="absolute w-full h-full opacity-20" fill="none" viewbox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+<path d="M50 150C100 150 150 50 200 50C250 50 300 150 350 150" stroke="#9c4500" stroke-dasharray="8 8" stroke-width="4"></path>
+</svg>
+<!-- Pickup Marker (1) -->
+<div class="absolute left-[15%] bottom-[20%] flex flex-col items-center">
+<div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-on-primary font-bold shadow-lg">1</div>
+<span class="text-caption font-bold text-primary mt-1">الاستلام</span>
+</div>
+<!-- Destination Marker (2) -->
+<div class="absolute right-[15%] top-[20%] flex flex-col items-center">
+<div class="w-8 h-8 bg-secondary-container rounded-full flex items-center justify-center text-on-secondary font-bold shadow-lg">2</div>
+<span class="text-caption font-bold text-secondary mt-1">التسليم</span>
+</div>
+<!-- Route Stats Overlay -->
+<div class="absolute bottom-4 right-4 bg-surface/90 backdrop-blur-sm p-2 rounded-lg border border-outline-variant/20 flex gap-3">
+<div class="flex flex-col">
+<span class="text-[10px] text-outline">المسافة</span>
+<span class="text-caption font-bold text-primary">٨.٥ كم</span>
+</div>
+<div class="w-px h-6 bg-outline-variant/30"></div>
+<div class="flex flex-col">
+<span class="text-[10px] text-outline">الوقت</span>
+<span class="text-caption font-bold text-primary">٢٥ دقيقة</span>
+</div>
+</div>
+</div></div>
+<!-- Overlay Mask -->
+<div class="absolute inset-0 bg-gradient-to-t from-[#f7f4ee] via-transparent to-transparent"><div class="relative w-full h-full flex items-center justify-center bg-surface-container-low overflow-hidden">
+<!-- Abstract Route Line -->
+<svg class="absolute w-full h-full opacity-20" fill="none" viewbox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+<path d="M50 150C100 150 150 50 200 50C250 50 300 150 350 150" stroke="#9c4500" stroke-dasharray="8 8" stroke-width="4"></path>
+</svg>
+<!-- Pickup Marker (1) -->
+<div class="absolute left-[15%] bottom-[20%] flex flex-col items-center">
+<div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-on-primary font-bold shadow-lg">1</div>
+<span class="text-caption font-bold text-primary mt-1">الاستلام</span>
+</div>
+<!-- Destination Marker (2) -->
+<div class="absolute right-[15%] top-[20%] flex flex-col items-center">
+<div class="w-8 h-8 bg-secondary-container rounded-full flex items-center justify-center text-on-secondary font-bold shadow-lg">2</div>
+<span class="text-caption font-bold text-secondary mt-1">التسليم</span>
+</div>
+<!-- Route Stats Overlay -->
+<div class="absolute bottom-4 right-4 bg-surface/90 backdrop-blur-sm p-2 rounded-lg border border-outline-variant/20 flex gap-3">
+<div class="flex flex-col">
+<span class="text-[10px] text-outline">المسافة</span>
+<span class="text-caption font-bold text-primary">٨.٥ كم</span>
+</div>
+<div class="w-px h-6 bg-outline-variant/30"></div>
+<div class="flex flex-col">
+<span class="text-[10px] text-outline">الوقت</span>
+<span class="text-caption font-bold text-primary">٢٥ دقيقة</span>
+</div>
+</div>
+</div></div>
+</section>
+<!-- Order Summary Card -->
+<section class="px-margin-mobile -mt-10 relative z-10">
+<div class="bg-surface-container-lowest rounded-xl kinetic-shadow p-5 mb-gutter border border-outline-variant/10">
+<h3 class="font-label-md text-label-md text-secondary mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="route">route</span>
+                    مسار الطلب
+                </h3>
+<div class="space-y-4">
+<!-- Stop A -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center pt-1">
+<div class="w-4 h-4 rounded-full border-2 border-primary flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-primary"></div>
+</div>
+<div class="w-0.5 h-10 timeline-connector opacity-30"></div>
+</div>
+<div class="flex-grow">
+<p class="font-label-md text-label-md text-primary">نقطة الاستلام</p>
+<p class="font-caption text-caption text-outline">المعادي، شارع ٩، القاهرة</p>
+</div>
+</div>
+<!-- Stop B -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center pt-1">
+<div class="w-4 h-4 rounded-full border-2 border-secondary-container flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-secondary-container"></div>
+</div>
+</div>
+<div class="flex-grow">
+<p class="font-label-md text-label-md text-primary">نقطة التسليم</p>
+<p class="font-caption text-caption text-outline">التجمع الخامس، شارع التسعين</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Price Breakdown -->
+<div class="bg-surface-container-lowest rounded-xl kinetic-shadow p-5 border border-outline-variant/10"><h3 class="font-label-md text-label-md text-primary mb-6 border-b border-surface-variant pb-3">تفاصيل التكلفة</h3>
+<div class="space-y-4">
+<div class="flex justify-between items-center">
+<span class="font-body-md text-body-md text-on-surface-variant">رسوم الخدمة</span>
+<span class="font-label-md text-label-md text-primary">٤٥.٠٠ ج.م</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-body-md text-body-md text-on-surface-variant">قيمة المشتريات المتوقعة</span>
+<span class="font-label-md text-label-md text-primary">١٢٠.٠٠ ج.م</span>
+</div>
+<div class="pt-4 border-t border-surface-variant flex justify-between items-center">
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md text-primary">الاجمالي المطلوب</span>
+<span class="text-caption text-outline">العملة: ج.م</span>
+</div>
+<span class="font-headline-md text-headline-md text-secondary">١٦٥.٠٠ ج.م</span>
+</div>
+</div>
+<!-- Info Banner -->
+<div class="mt-6 p-4 bg-secondary-container/10 rounded-lg flex gap-3 items-start">
+<span class="material-symbols-outlined text-secondary-container mt-0.5" data-icon="info">info</span>
+<p class="font-caption text-caption text-on-secondary-container leading-relaxed">
+    يرجى ملاحظة أن السعر النهائي قد يتغير بناءً على الفاتورة الفعلية للمشتريات. سيقوم المندوب بتحديث السعر فور الشراء.
+  </p>
+</div></div>
+</section>
+</main>
+<!-- Bottom Actions Container -->
+<div class="fixed bottom-0 left-0 w-full bg-surface-container-lowest kinetic-shadow-deep p-margin-mobile flex flex-col gap-3 rounded-t-2xl z-50">
+<button class="w-full h-14 bg-secondary-container hover:bg-secondary transition-colors text-on-secondary font-headline-md text-headline-md rounded-xl active:scale-95 duration-150 flex items-center justify-center gap-2">
+            اكد وادفع
+            <span class="material-symbols-outlined" data-icon="credit_card">credit_card</span>
+</button>
+<button class="w-full h-14 border-2 border-primary bg-transparent text-primary font-headline-md text-headline-md rounded-xl active:scale-95 duration-150 flex items-center justify-center gap-2">
+            تعديل الطلب
+            <span class="material-symbols-outlined" data-icon="edit">edit</span>
+</button>
+<!-- Bottom Safety Spacing for Modern Devices -->
+<div class="h-4"></div>
+</div>
+<!-- Micro-interaction script -->
+<script>
+        document.querySelectorAll('button').forEach(button => {
+            button.addEventListener('mousedown', () => {
+                button.classList.add('scale-95');
+            });
+            button.addEventListener('mouseup', () => {
+                button.classList.remove('scale-95');
+            });
+            button.addEventListener('mouseleave', () => {
+                button.classList.remove('scale-95');
+            });
+        });
+    </script>
+</body></html>

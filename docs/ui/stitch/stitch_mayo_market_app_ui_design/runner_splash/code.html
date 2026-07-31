@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+
+<html class="light" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(0.98); }
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .loading-bar-container {
+            width: 140px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loading-bar-progress {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, #ff7a1b, transparent);
+            position: absolute;
+            animation: shimmer 1.5s infinite linear;
+        }
+
+        .kinetic-bg {
+            background: radial-gradient(circle at 20% 30%, rgba(255, 122, 27, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 70%, rgba(255, 122, 27, 0.03) 0%, transparent 50%);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-lowest": "#ffffff",
+                        "surface-variant": "#e4e2e5",
+                        "on-secondary-container": "#5e2700",
+                        "surface-dim": "#dbd9dc",
+                        "background": "#fbf9fb",
+                        "primary-fixed": "#d6e3ff",
+                        "on-secondary-fixed": "#331200",
+                        "tertiary": "#001009",
+                        "tertiary-container": "#00291b",
+                        "on-primary-container": "#798bac",
+                        "tertiary-fixed-dim": "#58ddac",
+                        "inverse-on-surface": "#f2f0f3",
+                        "on-primary-fixed": "#071b37",
+                        "surface-container-highest": "#e4e2e5",
+                        "on-error-container": "#93000a",
+                        "primary": "#000d23",
+                        "surface-bright": "#fbf9fb",
+                        "secondary-fixed": "#ffdbca",
+                        "on-tertiary-fixed-variant": "#00513a",
+                        "on-secondary-fixed-variant": "#773300",
+                        "surface-container": "#efedf0",
+                        "secondary-container": "#ff7a1b",
+                        "surface-container-low": "#f5f3f6",
+                        "on-secondary": "#ffffff",
+                        "secondary": "#9c4500",
+                        "outline": "#75777e",
+                        "tertiary-fixed": "#77fac7",
+                        "on-primary-fixed-variant": "#364765",
+                        "primary-fixed-dim": "#b5c7eb",
+                        "error": "#ba1a1a",
+                        "outline-variant": "#c5c6ce",
+                        "secondary-fixed-dim": "#ffb68e",
+                        "surface-container-high": "#e9e7ea",
+                        "inverse-primary": "#b5c7eb",
+                        "on-background": "#1b1b1e",
+                        "on-error": "#ffffff",
+                        "surface-tint": "#4d5f7e",
+                        "primary-container": "#10233f",
+                        "on-surface-variant": "#44474d",
+                        "surface": "#fbf9fb",
+                        "on-tertiary": "#ffffff",
+                        "on-surface": "#1b1b1e",
+                        "on-primary": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "inverse-surface": "#303033",
+                        "on-tertiary-container": "#009d73",
+                        "on-tertiary-fixed": "#002115"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "md": "16px",
+                        "gutter": "16px",
+                        "margin-mobile": "20px",
+                        "xl": "32px",
+                        "sm": "8px",
+                        "base": "8px",
+                        "xs": "4px",
+                        "lg": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Cairo"],
+                        "caption": ["Cairo"],
+                        "label-md": ["Cairo"],
+                        "headline-md": ["Cairo"],
+                        "body-lg": ["Cairo"],
+                        "display-ar": ["Cairo"],
+                        "body-md": ["Cairo"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                        "caption": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                        "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                        "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "500"}],
+                        "display-ar": ["32px", {"lineHeight": "44px", "fontWeight": "800"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-primary-container text-on-primary select-none overflow-hidden h-screen w-screen font-body-md flex items-center justify-center">
+<!-- Splash Container (390x844 simulated) -->
+<main class="relative w-full max-w-[390px] h-full max-h-[844px] bg-primary-container flex flex-col items-center justify-between py-24 overflow-hidden shadow-2xl kinetic-bg">
+<!-- Top Branding Section -->
+<div class="flex flex-col items-center gap-6 mt-12 px-margin-mobile">
+<!-- Logo Section -->
+<div class="relative group">
+<!-- Glowing background for logo -->
+<div class="absolute inset-0 bg-secondary-container/20 blur-3xl rounded-full scale-150 animate-pulse"></div>
+<div class="relative w-32 h-32 rounded-3xl bg-white p-4 shadow-[0px_8px_30px_rgba(0,0,0,0.3)] animate-soft flex items-center justify-center transition-transform duration-700 hover:scale-105">
+<img alt="Mayo Market" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoAXlMjsnMmVokuvy2oXEg3u54cZ1_qPlBVrPfChaf12c7yir_bo-zXz6f9185gcAvN919g7KBcNKEmSzRotEoUhBJ4Yaq1K0KWQbVoka3VLQ6Bt2NgFIJCWJqbjqsgFhv7kGzPeI1pEcf0OXVG7vEFTnLLJxt3zbhMd6WnP2eXNdJKltUTrKJgUjJ0_4bSoFjAJ7uxGV0sENr89BZOwHFw0yi_Owx20WtqVb65cUjzT2h4XYdkArj"/>
+</div>
+</div>
+<!-- Identity -->
+<div class="text-center space-y-3 z-10">
+<h1 class="font-display-ar text-display-ar text-white tracking-tight">
+                    تطبيق المندوب
+                </h1>
+<p class="font-body-lg text-white/70 max-w-[280px] mx-auto leading-relaxed">
+                    شغلك مرتب ومشاويرك واضحة
+                </p>
+</div>
+</div>
+<!-- Decorative Kinetic Element (Visualizing Route) -->
+<div class="absolute inset-0 pointer-events-none opacity-20">
+<svg class="w-full h-full" fill="none" viewbox="0 0 390 844" xmlns="http://www.w3.org/2000/svg">
+<path d="M-50 400C50 350 150 450 250 400C350 350 450 450 550 400" stroke="#FF7A1B" stroke-dasharray="12 12" stroke-width="2"></path>
+<path class="opacity-50" d="M-100 600C0 550 100 650 200 600C300 550 400 650 500 600" stroke="#FF7A1B" stroke-dasharray="8 8" stroke-width="2"></path>
+</svg>
+</div>
+<!-- Bottom Loading Section -->
+<div class="flex flex-col items-center gap-8 mb-4">
+<!-- Delivery Status Micro-Interaction -->
+<div class="flex items-center gap-4 bg-white/5 border border-white/10 px-4 py-2 rounded-full backdrop-blur-md">
+<span class="material-symbols-outlined text-secondary-container text-[20px]" data-icon="local_shipping">local_shipping</span>
+<span class="font-label-md text-white/80">جاري الاتصال بالسيرفر...</span>
+</div>
+<!-- Visual Loading Bar -->
+<div class="loading-bar-container">
+<div class="loading-bar-progress"></div>
+</div>
+<div class="font-caption text-white/40 tracking-[0.2em] uppercase">
+                Mayo Market Runner v2.4
+            </div>
+</div>
+<!-- Glassmorphism Orbs for Premium feel -->
+<div class="absolute -bottom-20 -left-20 w-64 h-64 bg-secondary-container/10 rounded-full blur-[80px]"></div>
+<div class="absolute -top-20 -right-20 w-64 h-64 bg-secondary-container/5 rounded-full blur-[80px]"></div>
+</main>
+<script>
+        // Simple entrance animation logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const h1 = document.querySelector('h1');
+            const p = document.querySelector('p');
+            const logo = document.querySelector('.group');
+            
+            h1.style.opacity = '0';
+            h1.style.transform = 'translateY(20px)';
+            p.style.opacity = '0';
+            p.style.transform = 'translateY(20px)';
+            logo.style.opacity = '0';
+            logo.style.transform = 'scale(0.8)';
+
+            setTimeout(() => {
+                logo.style.transition = 'all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                logo.style.opacity = '1';
+                logo.style.transform = 'scale(1)';
+            }, 300);
+
+            setTimeout(() => {
+                h1.style.transition = 'all 0.6s ease-out';
+                h1.style.opacity = '1';
+                h1.style.transform = 'translateY(0)';
+            }, 600);
+
+            setTimeout(() => {
+                p.style.transition = 'all 0.6s ease-out';
+                p.style.opacity = '1';
+                p.style.transform = 'translateY(0)';
+            }, 800);
+        });
+    </script>
+</body></html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>مايو ماركت - دليل الهوية البصرية</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-lowest": "#ffffff",
+                    "surface-variant": "#e4e2e5",
+                    "on-secondary-container": "#5e2700",
+                    "surface-dim": "#dbd9dc",
+                    "background": "#fbf9fb",
+                    "primary-fixed": "#d6e3ff",
+                    "on-secondary-fixed": "#331200",
+                    "tertiary": "#001009",
+                    "tertiary-container": "#00291b",
+                    "on-primary-container": "#798bac",
+                    "tertiary-fixed-dim": "#58ddac",
+                    "inverse-on-surface": "#f2f0f3",
+                    "on-primary-fixed": "#071b37",
+                    "surface-container-highest": "#e4e2e5",
+                    "on-error-container": "#93000a",
+                    "primary": "#000d23",
+                    "surface-bright": "#fbf9fb",
+                    "secondary-fixed": "#ffdbca",
+                    "on-tertiary-fixed-variant": "#00513a",
+                    "on-secondary-fixed-variant": "#773300",
+                    "surface-container": "#efedf0",
+                    "secondary-container": "#ff7a1b",
+                    "surface-container-low": "#f5f3f6",
+                    "on-secondary": "#ffffff",
+                    "secondary": "#9c4500",
+                    "outline": "#75777e",
+                    "tertiary-fixed": "#77fac7",
+                    "on-primary-fixed-variant": "#364765",
+                    "primary-fixed-dim": "#b5c7eb",
+                    "error": "#ba1a1a",
+                    "outline-variant": "#c5c6ce",
+                    "secondary-fixed-dim": "#ffb68e",
+                    "surface-container-high": "#e9e7ea",
+                    "inverse-primary": "#b5c7eb",
+                    "on-background": "#1b1b1e",
+                    "on-error": "#ffffff",
+                    "surface-tint": "#4d5f7e",
+                    "primary-container": "#10233f",
+                    "on-surface-variant": "#44474d",
+                    "surface": "#fbf9fb",
+                    "on-tertiary": "#ffffff",
+                    "on-surface": "#1b1b1e",
+                    "on-primary": "#ffffff",
+                    "error-container": "#ffdad6",
+                    "inverse-surface": "#303033",
+                    "on-tertiary-container": "#009d73",
+                    "on-tertiary-fixed": "#002115"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "gutter": "16px",
+                    "margin-mobile": "20px",
+                    "xl": "32px",
+                    "sm": "8px",
+                    "base": "8px",
+                    "xs": "4px",
+                    "lg": "24px"
+            },
+            "fontFamily": {
+                    "headline-lg": ["Cairo"],
+                    "caption": ["Cairo"],
+                    "label-md": ["Cairo"],
+                    "headline-md": ["Cairo"],
+                    "body-lg": ["Cairo"],
+                    "display-ar": ["Cairo"],
+                    "body-md": ["Cairo"]
+            },
+            "fontSize": {
+                    "headline-lg": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "caption": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "500"}],
+                    "display-ar": ["32px", {"lineHeight": "44px", "fontWeight": "800"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Cairo', sans-serif; background-color: #fbf9fb; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .active-dot::after { content: '•'; font-size: 12px; margin-top: 4px; }
+        .logo-card { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .logo-card:active { transform: scale(0.96); }
+        .navy-bg-texture {
+            background-color: #000d23;
+            background-image: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.05) 0%, transparent 40%),
+                              radial-gradient(circle at 80% 80%, rgba(255, 122, 27, 0.05) 0%, transparent 40%);
+        }
+    </style>
+</head>
+<body class="text-on-surface mb-20">
+<!-- Top AppBar (from JSON guidance) -->
+<header class="bg-surface dark:bg-surface-dim shadow-[0px_4px_20px_rgba(16,35,63,0.06)] flex flex-row-reverse justify-between items-center w-full px-margin-mobile h-14 z-50 sticky top-0">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed cursor-pointer hover:bg-surface-variant/50 transition-colors p-2 rounded-full">arrow_forward</span>
+<h1 class="font-headline-md text-headline-md font-bold text-right text-primary">دليل الهوية</h1>
+</div>
+<div class="flex items-center">
+<img alt="Mayo Market Mini" class="h-8 w-8 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoAXlMjsnMmVokuvy2oXEg3u54cZ1_qPlBVrPfChaf12c7yir_bo-zXz6f9185gcAvN919g7KBcNKEmSzRotEoUhBJ4Yaq1K0KWQbVoka3VLQ6Bt2NgFIJCWJqbjqsgFhv7kGzPeI1pEcf0OXVG7vEFTnLLJxt3zbhMd6WnP2eXNdJKltUTrKJgUjJ0_4bSoFjAJ7uxGV0sENr89BZOwHFw0yi_Owx20WtqVb65cUjzT2h4XYdkArj"/>
+<span class="mr-2 font-display-ar text-headline-md font-extrabold text-secondary">مايو ماركت</span>
+</div>
+</header>
+<main class="max-w-4xl mx-auto px-margin-mobile py-lg">
+<!-- Hero Section / Bento Grid Header -->
+<section class="mb-xl text-center">
+<h2 class="font-display-ar text-display-ar text-primary mb-2">الهوية البصرية المتطورة</h2>
+<p class="font-body-md text-on-surface-variant max-w-xl mx-auto">استعراض لنسخ الشعار المحدثة لبراند "مايو ماركت" بما يتماشى مع فلسفة "Kinetic Urbanism" للنمو الحضري الذكي.</p>
+</section>
+<!-- Logo Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+<!-- 1. Icon Only -->
+<div class="logo-card bg-surface-container-lowest rounded-xl p-lg flex flex-col items-center justify-center border border-surface-variant shadow-[0px_4px_20px_rgba(16,35,63,0.06)] min-h-[320px]">
+<div class="mb-lg flex items-center justify-center">
+<img alt="Mayo Market Icon Only" class="w-48 h-48 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoAXlMjsnMmVokuvy2oXEg3u54cZ1_qPlBVrPfChaf12c7yir_bo-zXz6f9185gcAvN919g7KBcNKEmSzRotEoUhBJ4Yaq1K0KWQbVoka3VLQ6Bt2NgFIJCWJqbjqsgFhv7kGzPeI1pEcf0OXVG7vEFTnLLJxt3zbhMd6WnP2eXNdJKltUTrKJgUjJ0_4bSoFjAJ7uxGV0sENr89BZOwHFw0yi_Owx20WtqVb65cUjzT2h4XYdkArj"/>
+</div>
+<div class="text-center">
+<span class="bg-secondary-container/10 text-secondary px-3 py-1 rounded-full text-caption font-bold mb-2 inline-block">1. أيقونة فقط</span>
+<p class="text-on-surface-variant font-label-md">النسخة الأساسية للتطبيقات المصغرة</p>
+</div>
+</div>
+<!-- 2. Full Wordmark -->
+<div class="logo-card bg-surface-container-lowest rounded-xl p-lg flex flex-col items-center justify-center border border-surface-variant shadow-[0px_4px_20px_rgba(16,35,63,0.06)] min-h-[320px]">
+<div class="mb-lg flex flex-col items-center gap-4">
+<img alt="Mayo Market Full Logo" class="w-32 h-32 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoAXlMjsnMmVokuvy2oXEg3u54cZ1_qPlBVrPfChaf12c7yir_bo-zXz6f9185gcAvN919g7KBcNKEmSzRotEoUhBJ4Yaq1K0KWQbVoka3VLQ6Bt2NgFIJCWJqbjqsgFhv7kGzPeI1pEcf0OXVG7vEFTnLLJxt3zbhMd6WnP2eXNdJKltUTrKJgUjJ0_4bSoFjAJ7uxGV0sENr89BZOwHFw0yi_Owx20WtqVb65cUjzT2h4XYdkArj"/>
+<span class="font-display-ar text-[40px] leading-tight font-extrabold text-primary">مايو ماركت</span>
+</div>
+<div class="text-center">
+<span class="bg-secondary-container/10 text-secondary px-3 py-1 rounded-full text-caption font-bold mb-2 inline-block">2. الشعار الكامل</span>
+<p class="text-on-surface-variant font-label-md">الاستخدام في المواد الدعائية والترويجية</p>
+</div>
+</div>
+<!-- 3. Negative (White) Version -->
+<div class="logo-card navy-bg-texture rounded-xl p-lg flex flex-col items-center justify-center shadow-xl min-h-[320px]">
+<div class="mb-lg flex flex-col items-center gap-4 relative">
+<!-- Simulation of a white logo (inverted style) -->
+<div class="relative">
+<img alt="Mayo Market White Version" class="w-32 h-32 object-contain brightness-[10] grayscale" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoAXlMjsnMmVokuvy2oXEg3u54cZ1_qPlBVrPfChaf12c7yir_bo-zXz6f9185gcAvN919g7KBcNKEmSzRotEoUhBJ4Yaq1K0KWQbVoka3VLQ6Bt2NgFIJCWJqbjqsgFhv7kGzPeI1pEcf0OXVG7vEFTnLLJxt3zbhMd6WnP2eXNdJKltUTrKJgUjJ0_4bSoFjAJ7uxGV0sENr89BZOwHFw0yi_Owx20WtqVb65cUjzT2h4XYdkArj"/>
+</div>
+<span class="font-display-ar text-[40px] leading-tight font-extrabold text-surface">مايو ماركت</span>
+</div>
+<div class="text-center">
+<span class="bg-white/10 text-white px-3 py-1 rounded-full text-caption font-bold mb-2 inline-block">3. نسخة الخلفيات الداكنة</span>
+<p class="text-surface-variant font-label-md">للخلفيات الكحلية والطباعة الداكنة</p>
+</div>
+</div>
+<!-- 4. App Bar Version -->
+<div class="logo-card bg-surface-container rounded-xl p-lg flex flex-col items-center justify-center border border-surface-variant shadow-[0px_4px_20px_rgba(16,35,63,0.06)] min-h-[320px]">
+<div class="w-full max-w-sm bg-surface shadow-md rounded-lg overflow-hidden mb-lg">
+<div class="bg-surface h-12 flex items-center justify-between px-4 border-b border-surface-variant">
+<div class="flex items-center gap-2">
+<img alt="Small Brand Asset" class="h-6 w-6 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoAXlMjsnMmVokuvy2oXEg3u54cZ1_qPlBVrPfChaf12c7yir_bo-zXz6f9185gcAvN919g7KBcNKEmSzRotEoUhBJ4Yaq1K0KWQbVoka3VLQ6Bt2NgFIJCWJqbjqsgFhv7kGzPeI1pEcf0OXVG7vEFTnLLJxt3zbhMd6WnP2eXNdJKltUTrKJgUjJ0_4bSoFjAJ7uxGV0sENr89BZOwHFw0yi_Owx20WtqVb65cUjzT2h4XYdkArj"/>
+<span class="font-display-ar text-label-md font-extrabold text-primary">مايو ماركت</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">menu</span>
+</div>
+<div class="h-24 p-4 bg-surface-container-low flex items-center justify-center text-outline text-caption italic">مساحة محتوى التطبيق</div>
+</div>
+<div class="text-center">
+<span class="bg-secondary-container/10 text-secondary px-3 py-1 rounded-full text-caption font-bold mb-2 inline-block">4. نسخة شريط التطبيق</span>
+<p class="text-on-surface-variant font-label-md">التصميم المخصص لواجهات المستخدم</p>
+</div>
+</div>
+</div>
+<!-- Palette Section -->
+<section class="mt-xl">
+<h3 class="font-headline-lg text-primary mb-md">لوحة الألوان المعتمدة</h3>
+<div class="flex flex-wrap gap-4">
+<div class="flex-1 min-w-[120px] bg-primary h-24 rounded-xl p-3 flex flex-col justify-end shadow-sm">
+<span class="text-white font-bold text-caption">Navy Primary</span>
+<span class="text-white/60 text-[10px]">#000D23</span>
+</div>
+<div class="flex-1 min-w-[120px] bg-secondary-container h-24 rounded-xl p-3 flex flex-col justify-end shadow-sm">
+<span class="text-white font-bold text-caption">Orange Accent</span>
+<span class="text-white/60 text-[10px]">#FF7A1B</span>
+</div>
+<div class="flex-1 min-w-[120px] bg-surface-container-high h-24 rounded-xl border border-surface-variant p-3 flex flex-col justify-end shadow-sm">
+<span class="text-primary font-bold text-caption">Soft Grey</span>
+<span class="text-primary/60 text-[10px]">#E9E7EA</span>
+</div>
+<div class="flex-1 min-w-[120px] bg-white h-24 rounded-xl border border-surface-variant p-3 flex flex-col justify-end shadow-sm">
+<span class="text-primary font-bold text-caption">Clean White</span>
+<span class="text-primary/60 text-[10px]">#FFFFFF</span>
+</div>
+</div>
+</section>
+<!-- Technical Specs -->
+<section class="mt-xl bg-primary-container text-on-primary-container p-lg rounded-2xl relative overflow-hidden">
+<div class="relative z-10">
+<h3 class="font-headline-lg mb-sm">المواصفات الفنية</h3>
+<ul class="space-y-4 font-body-md">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary-container">check_circle</span>
+<span>أدنى مساحة أمان حول الشعار تساوي قطر أيقونة الموقع الداخلية.</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary-container">check_circle</span>
+<span>يُمنع استخدام الشعار بألوان خارج لوحة الهوية المعتمدة.</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary-container">check_circle</span>
+<span>يجب استخدام خط Cairo لجميع النصوص المصاحبة للهوية.</span>
+</li>
+</ul>
+</div>
+<div class="absolute -bottom-10 -left-10 w-48 h-48 bg-secondary-container opacity-10 rounded-full blur-3xl"></div>
+</section>
+</main>
+<!-- BottomNavBar (from JSON guidance) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex flex-row-reverse justify-around items-center px-4 py-2 h-16 bg-surface-container-lowest dark:bg-inverse-surface shadow-[0px_-8px_30px_rgba(16,35,63,0.12)] rounded-t-xl">
+<div class="flex flex-col items-center justify-center text-outline dark:text-outline-variant opacity-60">
+<span class="material-symbols-outlined" data-icon="home">home</span>
+<span class="font-label-md text-label-md font-bold text-center">الرئيسية</span>
+</div>
+<div class="flex flex-col items-center justify-center text-outline dark:text-outline-variant opacity-60">
+<span class="material-symbols-outlined" data-icon="list_alt">list_alt</span>
+<span class="font-label-md text-label-md font-bold text-center">طلباتي</span>
+</div>
+<div class="flex flex-col items-center justify-center text-outline dark:text-outline-variant opacity-60">
+<span class="material-symbols-outlined" data-icon="location_on">location_on</span>
+<span class="font-label-md text-label-md font-bold text-center">العناوين</span>
+</div>
+<div class="flex flex-col items-center justify-center text-secondary dark:text-secondary-container after:content-['•'] after:text-[12px] after:mt-1">
+<span class="material-symbols-outlined" data-icon="person" style="font-variation-settings: 'FILL' 1;">person</span>
+<span class="font-label-md text-label-md font-bold text-center">حسابي</span>
+</div>
+</nav>
+<script>
+        // Micro-interactions for logo cards
+        document.querySelectorAll('.logo-card').forEach(card => {
+            card.addEventListener('click', function() {
+                this.classList.add('scale-95');
+                setTimeout(() => {
+                    this.classList.remove('scale-95');
+                }, 150);
+            });
+        });
+    </script>
+</body></html>
