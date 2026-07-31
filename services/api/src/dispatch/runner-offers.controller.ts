@@ -46,4 +46,30 @@ export class RunnerOffersController {
   public activeOrder(@CurrentUser() user: AuthenticatedUser): Promise<unknown> {
     return this.offers.activeOrder(user.id);
   }
+
+  @Post('active-order/start')
+  public startActiveOrder(@CurrentUser() user: AuthenticatedUser): Promise<unknown> {
+    return this.offers.startActiveOrder(user.id);
+  }
+
+  @Post('active-order/stops/:stopId/arrive')
+  public arriveAtStop(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('stopId', new ParseUUIDPipe({ version: '4' })) stopId: string,
+  ): Promise<unknown> {
+    return this.offers.arriveAtStop(user.id, stopId);
+  }
+
+  @Post('active-order/stops/:stopId/complete')
+  public completeStop(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('stopId', new ParseUUIDPipe({ version: '4' })) stopId: string,
+  ): Promise<unknown> {
+    return this.offers.completeStop(user.id, stopId);
+  }
+
+  @Post('active-order/complete')
+  public completeActiveOrder(@CurrentUser() user: AuthenticatedUser): Promise<unknown> {
+    return this.offers.completeActiveOrder(user.id);
+  }
 }

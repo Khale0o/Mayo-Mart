@@ -21,3 +21,17 @@ cancellation, or reassignment behavior was added.
 
 Focused validation: Prisma format/generate passed; execution-state unit tests passed (9/9);
 changed-file formatting, API lint, strict typecheck, and production build passed.
+
+## Phase 3C-A2 runner HTTP boundary
+
+The authenticated, approved-runner active-order controller now exposes explicit start, stop
+arrival, stop completion, and order completion actions. The service resolves only the caller's
+active assignment and matching assigned order, delegates every decision to the A1 state
+machine, and persists the conditional state change plus immutable history in one serializable
+transaction. Serialization conflicts are retried so duplicate requests converge without
+duplicate history.
+
+Responses preserve the existing active-assignment shape and add execution timestamps, ordered
+stop IDs/status/timestamps, and the next permitted action. No migration or later Phase 3C
+behavior was added. Focused A1/A2 tests passed (16/16); changed-file formatting, API lint,
+strict typecheck, and production build passed.

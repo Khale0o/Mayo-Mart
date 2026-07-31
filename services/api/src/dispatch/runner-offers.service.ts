@@ -1,6 +1,9 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { PrismaService } from '../database/prisma.service';
+import { Prisma } from '../generated/prisma/client';
+import type { ExecutionOrderState, ExecutionStateResult } from '../orders/execution-state.service';
+import { ExecutionStateService } from '../orders/execution-state.service';
 import { AssignmentService } from './assignment.service';
 import { DispatchQueueService } from './dispatch-queue.service';
 import type { OfferRejectionReason } from './dispatch.dto';
@@ -15,12 +18,73 @@ interface RunnerOfferResponse {
   tasks: { taskType: string; title: string }[];
 }
 
+const activeAssignmentSelect = {
+  id: true,
+  runnerId: true,
+  assignedAt: true,
+  assignmentSource: true,
+  order: {
+    select: {
+      id: true,
+      runnerId: true,
+      status: true,
+      executionStartedAt: true,
+      completedAt: true,
+      stops: {
+        orderBy: { sequence: 'asc' as const },
+        select: {
+          id: true,
+          sequence: true,
+          taskType: true,
+          title: true,
+          status: true,
+          arrivedAt: true,
+          completedAt: true,
+        },
+      },
+    },
+  },
+} as const satisfies Prisma.OrderAssignmentSelect;
+
+type ActiveAssignment = Prisma.OrderAssignmentGetPayload<{
+  select: typeof activeAssignmentSelect;
+}>;
+
+interface ActiveOrderResponse {
+  id: string;
+  assignedAt: Date;
+  assignmentSource: string;
+  order: {
+    id: string;
+    status: string;
+    executionStartedAt: Date | null;
+    completedAt: Date | null;
+    stops: Array<{
+      id: string;
+      sequence: number;
+      taskType: string;
+      title: string;
+      status: string;
+      arrivedAt: Date | null;
+      completedAt: Date | null;
+    }>;
+  };
+  nextAction:
+    | { type: 'START_ORDER' }
+    | { type: 'ARRIVE_STOP' | 'COMPLETE_STOP'; stopId: string }
+    | { type: 'COMPLETE_ORDER' }
+    | { type: 'NONE' };
+}
+
+class ConcurrentExecutionChangeError extends Error {}
+
 @Injectable()
 export class RunnerOffersService {
   public constructor(
     private readonly prisma: PrismaService,
     private readonly assignments: AssignmentService,
     private readonly queue: DispatchQueueService,
+    private readonly execution: ExecutionStateService,
   ) {}
 
   public async list(userId: string): Promise<RunnerOfferResponse[]> {
@@ -97,28 +161,35 @@ export class RunnerOffersService {
     return { status: 'REJECTED' };
   }
 
-  public async activeOrder(userId: string): Promise<unknown> {
+  public async activeOrder(userId: string): Promise<ActiveOrderResponse> {
     const runnerId = await this.runnerId(userId);
     const assignment = await this.prisma.orderAssignment.findFirst({
       where: { runnerId, status: 'ACTIVE' },
-      select: {
-        id: true,
-        assignedAt: true,
-        assignmentSource: true,
-        order: {
-          select: {
-            id: true,
-            status: true,
-            stops: {
-              orderBy: { sequence: 'asc' },
-              select: { sequence: true, taskType: true, title: true, status: true },
-            },
-          },
-        },
-      },
+      select: activeAssignmentSelect,
     });
-    if (!assignment) throw new NotFoundException('Active order not found');
-    return assignment;
+    return this.activeOrderResponse(this.assertOwnedAssignment(assignment));
+  }
+
+  public startActiveOrder(userId: string): Promise<ActiveOrderResponse> {
+    return this.mutateActiveOrder(userId, (state, now) => this.execution.startOrder(state, now));
+  }
+
+  public arriveAtStop(userId: string, stopId: string): Promise<ActiveOrderResponse> {
+    return this.mutateActiveOrder(userId, (state, now) => {
+      this.assertStopExists(state, stopId);
+      return this.execution.arriveAtStop(state, stopId, now);
+    });
+  }
+
+  public completeStop(userId: string, stopId: string): Promise<ActiveOrderResponse> {
+    return this.mutateActiveOrder(userId, (state, now) => {
+      this.assertStopExists(state, stopId);
+      return this.execution.completeStop(state, stopId, now);
+    });
+  }
+
+  public completeActiveOrder(userId: string): Promise<ActiveOrderResponse> {
+    return this.mutateActiveOrder(userId, (state, now) => this.execution.completeOrder(state, now));
   }
 
   private async runnerId(userId: string): Promise<string> {
@@ -127,6 +198,160 @@ export class RunnerOffersService {
       select: { id: true },
     });
     return runner.id;
+  }
+
+  private async mutateActiveOrder(
+    userId: string,
+    transition: (state: ExecutionOrderState, now: Date) => ExecutionStateResult,
+  ): Promise<ActiveOrderResponse> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(
+          async (tx) => {
+            const assignment = this.assertOwnedAssignment(
+              await tx.orderAssignment.findFirst({
+                where: { runner: { userId }, status: 'ACTIVE' },
+                select: activeAssignmentSelect,
+              }),
+            );
+            const result = transition(this.executionState(assignment), new Date());
+            const change = result.history[0];
+            if (change?.aggregate === 'ORDER') {
+              const changed = await tx.order.updateMany({
+                where: {
+                  id: assignment.order.id,
+                  runnerId: assignment.runnerId,
+                  status: change.previousStatus,
+                },
+                data: {
+                  status: change.newStatus,
+                  ...(change.newStatus === 'IN_PROGRESS'
+                    ? { executionStartedAt: change.occurredAt }
+                    : {}),
+                  ...(change.newStatus === 'COMPLETED' ? { completedAt: change.occurredAt } : {}),
+                },
+              });
+              if (changed.count !== 1) throw new ConcurrentExecutionChangeError();
+              await tx.orderStatusHistory.create({
+                data: {
+                  orderId: assignment.order.id,
+                  previousStatus: change.previousStatus,
+                  newStatus: change.newStatus,
+                  actorUserId: userId,
+                },
+              });
+            } else if (change?.aggregate === 'STOP') {
+              const changed = await tx.orderStop.updateMany({
+                where: {
+                  id: change.stopId,
+                  orderId: assignment.order.id,
+                  status: change.previousStatus,
+                },
+                data: {
+                  status: change.newStatus,
+                  ...(change.newStatus === 'ARRIVED' ? { arrivedAt: change.occurredAt } : {}),
+                  ...(change.newStatus === 'COMPLETED' ? { completedAt: change.occurredAt } : {}),
+                },
+              });
+              if (changed.count !== 1) throw new ConcurrentExecutionChangeError();
+              await tx.stopStatusHistory.create({
+                data: {
+                  stopId: change.stopId,
+                  previousStatus: change.previousStatus,
+                  newStatus: change.newStatus,
+                  actorUserId: userId,
+                },
+              });
+            }
+            const current = await tx.orderAssignment.findFirst({
+              where: { id: assignment.id, runnerId: assignment.runnerId, status: 'ACTIVE' },
+              select: activeAssignmentSelect,
+            });
+            return this.activeOrderResponse(this.assertOwnedAssignment(current));
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+      } catch (error) {
+        if (
+          error instanceof ConcurrentExecutionChangeError ||
+          this.isSerializationConflict(error)
+        ) {
+          if (attempt < 2) continue;
+          throw new ConflictException('Order execution changed concurrently');
+        }
+        throw error;
+      }
+    }
+    throw new ConflictException('Order execution changed concurrently');
+  }
+
+  private assertOwnedAssignment(assignment: ActiveAssignment | null): ActiveAssignment {
+    if (!assignment || assignment.order.runnerId !== assignment.runnerId) {
+      throw new NotFoundException('Active order not found');
+    }
+    return assignment;
+  }
+
+  private assertStopExists(state: ExecutionOrderState, stopId: string): void {
+    if (!state.stops.some((stop) => stop.id === stopId)) {
+      throw new NotFoundException('Stop not found');
+    }
+  }
+
+  private executionState(assignment: ActiveAssignment): ExecutionOrderState {
+    return {
+      status: assignment.order.status,
+      hasActiveAssignment: true,
+      executionStartedAt: assignment.order.executionStartedAt,
+      completedAt: assignment.order.completedAt,
+      stops: assignment.order.stops.map((stop) => ({
+        id: stop.id,
+        sequence: stop.sequence,
+        status: stop.status,
+        arrivedAt: stop.arrivedAt,
+        completedAt: stop.completedAt,
+      })),
+    };
+  }
+
+  private activeOrderResponse(assignment: ActiveAssignment): ActiveOrderResponse {
+    const order = assignment.order;
+    const currentStop = order.stops.find((stop) => stop.status !== 'COMPLETED');
+    const nextAction: ActiveOrderResponse['nextAction'] =
+      order.status === 'ASSIGNED'
+        ? { type: 'START_ORDER' }
+        : order.status === 'IN_PROGRESS' && currentStop?.status === 'PENDING'
+          ? { type: 'ARRIVE_STOP', stopId: currentStop.id }
+          : order.status === 'IN_PROGRESS' && currentStop?.status === 'ARRIVED'
+            ? { type: 'COMPLETE_STOP', stopId: currentStop.id }
+            : order.status === 'IN_PROGRESS' && !currentStop
+              ? { type: 'COMPLETE_ORDER' }
+              : { type: 'NONE' };
+    return {
+      id: assignment.id,
+      assignedAt: assignment.assignedAt,
+      assignmentSource: assignment.assignmentSource,
+      order: {
+        id: order.id,
+        status: order.status,
+        executionStartedAt: order.executionStartedAt,
+        completedAt: order.completedAt,
+        stops: order.stops.map((stop) => ({
+          id: stop.id,
+          sequence: stop.sequence,
+          taskType: stop.taskType,
+          title: stop.title,
+          status: stop.status,
+          arrivedAt: stop.arrivedAt,
+          completedAt: stop.completedAt,
+        })),
+      },
+      nextAction,
+    };
+  }
+
+  private isSerializationConflict(error: unknown): boolean {
+    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034';
   }
 
   private response(offer: {
