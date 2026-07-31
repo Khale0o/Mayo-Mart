@@ -104,14 +104,20 @@ describe('Phase 2 order and pricing core', () => {
   });
   const createOrder = (user: TestUser, stopCount = 1): request.Test =>
     request(server).post('/v1/customer/orders').set(auth(user.token)).send(draft(stopCount));
-  const createRule = (admin: TestUser, name: string, from: Date, to?: Date): request.Test =>
+  const createRule = (
+    admin: TestUser,
+    name: string,
+    from: Date,
+    to?: Date,
+    currency = 'EGP',
+  ): request.Test =>
     request(server)
       .post('/v1/admin/pricing-rules')
       .set(auth(admin.token))
       .send({
         name,
         version: 1,
-        currency: 'EGP',
+        currency,
         baseFee: 10,
         includedDistanceMeters: 500,
         perKilometerFee: 2,
@@ -276,8 +282,14 @@ describe('Phase 2 order and pricing core', () => {
   it('administers non-overlapping versioned pricing with audit logs', async () => {
     const admin = await createUser('ADMIN');
     const customer = await createUser();
-    await createRule(customer, 'Forbidden', new Date()).expect(403);
-    const first = await createRule(admin, 'Standard', new Date(Date.now() - 60_000)).expect(201);
+    await createRule(customer, 'Forbidden', new Date(), undefined, 'TST').expect(403);
+    const first = await createRule(
+      admin,
+      'Standard',
+      new Date(Date.now() - 60_000),
+      undefined,
+      'TST',
+    ).expect(201);
     const firstId = body<Entity>(first).id;
     await request(server)
       .post(`/v1/admin/pricing-rules/${firstId}/activate`)
@@ -289,7 +301,13 @@ describe('Phase 2 order and pricing core', () => {
       .set(auth(admin.token))
       .send({ baseFee: 99 })
       .expect(409);
-    const overlap = await createRule(admin, 'Overlap', new Date(Date.now() - 30_000)).expect(201);
+    const overlap = await createRule(
+      admin,
+      'Overlap',
+      new Date(Date.now() - 30_000),
+      undefined,
+      'TST',
+    ).expect(201);
     await request(server)
       .post(`/v1/admin/pricing-rules/${body<Entity>(overlap).id}/activate`)
       .set(auth(admin.token))

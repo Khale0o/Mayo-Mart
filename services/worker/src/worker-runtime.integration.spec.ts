@@ -40,6 +40,9 @@ integration('worker outbox, dispatch, and reconciliation integration', () => {
     process.env.DISPATCH_RETRY_DELAY_SECONDS = '1';
     process.env.DISPATCH_OFFER_TTL_SECONDS = '5';
     process.env.LOG_LEVEL = 'silent';
+    const { WorkerModule } = jest.requireActual<{
+      WorkerModule: typeof WorkerModuleClass;
+    }>('./worker.module');
     pool = new Pool({ connectionString: process.env.DATABASE_URL });
     await pool.query(
       `
@@ -104,9 +107,6 @@ integration('worker outbox, dispatch, and reconciliation integration', () => {
       `,
       [outboxId, orderId, `worker-order-payment-confirmed:${orderId}`],
     );
-    const { WorkerModule } = jest.requireActual<{
-      WorkerModule: typeof WorkerModuleClass;
-    }>('./worker.module');
     app = await NestFactory.createApplicationContext(WorkerModule, { logger: false });
   });
 

@@ -60,19 +60,17 @@ describe('Phase 3A payments and ledger', () => {
   let prisma: PrismaService;
   let payments: PaymentsService;
   let fakeProvider: FakePaymentProviderService;
-  let sequence = 0;
-  let activeRuleId: string;
 
   const body = <T>(response: request.Response): T => response.body as T;
   const auth = (user: TestUser): { Authorization: string } => ({
     Authorization: `Bearer ${user.token}`,
   });
   const createUser = async (role: UserRole = 'CUSTOMER'): Promise<TestUser> => {
-    sequence += 1;
+    const uniqueId = randomUUID();
     const identity: Required<TokenIdentity> = {
       provider: 'FIREBASE',
-      subject: `phase3a-subject-${sequence}`,
-      phoneNumber: `+1888000${sequence.toString().padStart(4, '0')}`,
+      subject: `phase3a-subject-${uniqueId}`,
+      phoneNumber: `+1888${uniqueId.replace(/\D/g, '').slice(0, 10).padEnd(10, '0')}`,
     };
     const user = await prisma.user.create({
       data: {
@@ -90,7 +88,7 @@ describe('Phase 3A payments and ledger', () => {
             : undefined,
       },
     });
-    const token = `phase3a-token-${sequence}`;
+    const token = `phase3a-token-${uniqueId}`;
     verifier.identities.set(token, identity);
     userIds.push(user.id);
     return { id: user.id, token };
@@ -212,27 +210,17 @@ describe('Phase 3A payments and ledger', () => {
         ST_Multi(ST_GeomFromText('POLYGON((30 30, 32 30, 32 32, 30 32, 30 30))', 4326)),
         CURRENT_TIMESTAMP)
     `;
-    const admin = await createUser('ADMIN');
-    const rule = await prisma.pricingRule.create({
-      data: {
-        name: 'Phase 3A pricing',
-        version: 1,
+    const activeRule = await prisma.pricingRule.findFirst({
+      where: {
         currency: 'EGP',
         status: 'ACTIVE',
-        baseFee: 10,
-        includedDistanceMeters: 1000,
-        perKilometerFee: 2,
-        additionalStopFee: 3,
-        shoppingServiceFee: 4,
-        freeWaitingMinutes: 5,
-        perWaitingMinuteFee: 1,
-        routeDistanceMultiplier: 1.2,
-        minimumCustomerTotal: 15,
-        effectiveFrom: new Date(Date.now() - 60_000),
-        createdByUserId: admin.id,
+        effectiveFrom: { lte: new Date() },
+        OR: [{ effectiveTo: null }, { effectiveTo: { gt: new Date() } }],
       },
+      select: { id: true },
     });
-    activeRuleId = rule.id;
+    if (!activeRule)
+      throw new Error('Focused payment tests require the development pricing fixture');
   });
 
   afterAll(async () => {
@@ -241,60 +229,80 @@ describe('Phase 3A payments and ledger', () => {
       else process.env.PAYMENT_FAKE_SIMULATOR_ENABLED = originalSimulator;
       return;
     }
-    for (const table of [
+    const triggerProtectedTables = [
       'ledger_postings',
       'ledger_journals',
       'order_quotes',
       'order_status_history',
       'audit_logs',
-    ]) {
-      await prisma.$executeRawUnsafe(`ALTER TABLE "${table}" DISABLE TRIGGER USER`);
-    }
-    await prisma.ledgerPosting.deleteMany();
-    await prisma.ledgerJournal.deleteMany();
-    await prisma.ledgerAccount.deleteMany();
-    await prisma.paymentProviderEvent.deleteMany();
-    await prisma.refund.deleteMany({ where: { requestedByUserId: { in: userIds } } });
-    await prisma.paymentAttempt.deleteMany({
-      where: { paymentIntent: { customerUserId: { in: userIds } } },
-    });
-    await prisma.paymentIntent.deleteMany({ where: { customerUserId: { in: userIds } } });
-    await prisma.outboxEvent.deleteMany({
-      where: {
-        aggregateType: 'Order',
-        aggregateId: {
-          in: await prisma.order
-            .findMany({
-              where: { customerUserId: { in: userIds } },
-              select: { id: true },
-            })
-            .then((orders) => orders.map((order) => order.id)),
+    ];
+    try {
+      const orders = await prisma.order.findMany({
+        where: { customerUserId: { in: userIds } },
+        select: { id: true },
+      });
+      const orderIds = orders.map((order) => order.id);
+      const intents = await prisma.paymentIntent.findMany({
+        where: { customerUserId: { in: userIds } },
+        select: { id: true, providerIntentReference: true },
+      });
+      const refunds = await prisma.refund.findMany({
+        where: { requestedByUserId: { in: userIds } },
+        select: { id: true },
+      });
+      const providerReferences = intents
+        .map(({ providerIntentReference }) => providerIntentReference)
+        .filter((reference): reference is string => reference !== null);
+      const journals = await prisma.ledgerJournal.findMany({
+        where: {
+          OR: [
+            { sourceType: 'PaymentIntent', sourceReference: { in: intents.map(({ id }) => id) } },
+            { sourceType: 'Refund', sourceReference: { in: refunds.map(({ id }) => id) } },
+          ],
         },
-      },
-    });
-    await prisma.orderQuote.deleteMany({ where: { order: { customerUserId: { in: userIds } } } });
-    await prisma.orderStatusHistory.deleteMany({
-      where: { order: { customerUserId: { in: userIds } } },
-    });
-    await prisma.order.deleteMany({ where: { customerUserId: { in: userIds } } });
-    await prisma.pricingRule.delete({ where: { id: activeRuleId } });
-    await prisma.auditLog.deleteMany({ where: { actorUserId: { in: userIds } } });
-    await prisma.runnerProfile.deleteMany({ where: { userId: { in: userIds } } });
-    await prisma.customerProfile.deleteMany({ where: { userId: { in: userIds } } });
-    await prisma.user.deleteMany({ where: { id: { in: userIds } } });
-    await prisma.$executeRaw`DELETE FROM "service_zones" WHERE "id" = ${zoneId}::uuid`;
-    for (const table of [
-      'ledger_postings',
-      'ledger_journals',
-      'order_quotes',
-      'order_status_history',
-      'audit_logs',
-    ]) {
-      await prisma.$executeRawUnsafe(`ALTER TABLE "${table}" ENABLE TRIGGER USER`);
+        select: { id: true },
+      });
+
+      for (const table of triggerProtectedTables) {
+        await prisma.$executeRawUnsafe(`ALTER TABLE "${table}" DISABLE TRIGGER USER`);
+      }
+      await prisma.ledgerPosting.deleteMany({
+        where: { journalId: { in: journals.map(({ id }) => id) } },
+      });
+      await prisma.ledgerJournal.deleteMany({
+        where: { id: { in: journals.map(({ id }) => id) } },
+      });
+      await prisma.paymentProviderEvent.deleteMany({
+        where: {
+          providerPaymentReference: {
+            in: providerReferences,
+          },
+        },
+      });
+      await prisma.refund.deleteMany({ where: { requestedByUserId: { in: userIds } } });
+      await prisma.paymentAttempt.deleteMany({
+        where: { paymentIntent: { customerUserId: { in: userIds } } },
+      });
+      await prisma.paymentIntent.deleteMany({ where: { customerUserId: { in: userIds } } });
+      await prisma.outboxEvent.deleteMany({
+        where: { aggregateType: 'Order', aggregateId: { in: orderIds } },
+      });
+      await prisma.orderQuote.deleteMany({ where: { orderId: { in: orderIds } } });
+      await prisma.orderStatusHistory.deleteMany({ where: { orderId: { in: orderIds } } });
+      await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
+      await prisma.auditLog.deleteMany({ where: { actorUserId: { in: userIds } } });
+      await prisma.runnerProfile.deleteMany({ where: { userId: { in: userIds } } });
+      await prisma.customerProfile.deleteMany({ where: { userId: { in: userIds } } });
+      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+      await prisma.$executeRaw`DELETE FROM "service_zones" WHERE "id" = ${zoneId}::uuid`;
+    } finally {
+      for (const table of triggerProtectedTables) {
+        await prisma.$executeRawUnsafe(`ALTER TABLE "${table}" ENABLE TRIGGER USER`);
+      }
+      await app.close();
+      if (originalSimulator === undefined) delete process.env.PAYMENT_FAKE_SIMULATOR_ENABLED;
+      else process.env.PAYMENT_FAKE_SIMULATOR_ENABLED = originalSimulator;
     }
-    await app.close();
-    if (originalSimulator === undefined) delete process.env.PAYMENT_FAKE_SIMULATOR_ENABLED;
-    else process.env.PAYMENT_FAKE_SIMULATOR_ENABLED = originalSimulator;
   });
 
   it('uses server-owned funding and correct quote-confirmation payment semantics', async () => {
