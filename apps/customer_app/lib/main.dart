@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:api_client/api_client.dart';
 import 'package:customer_app/firebase_options.dart';
+import 'package:customer_app/src/addresses/addresses_page.dart';
 import 'package:customer_app/src/auth/customer_auth_controller.dart';
 import 'package:customer_app/src/auth/customer_environment.dart';
 import 'package:customer_app/src/auth/firebase_bootstrap.dart';
@@ -474,7 +475,7 @@ class _CustomerShellState extends State<CustomerShell> {
         ),
       ),
       OrdersPage(gateway: widget.gateway),
-      AddressesPage(gateway: widget.gateway, selectable: false),
+      AddressesPage(api: widget.gateway.api),
       ProfilePage(gateway: widget.gateway, onLogout: widget.onLogout),
     ];
     return Scaffold(
@@ -622,192 +623,6 @@ class OrderCard extends StatelessWidget {
   );
 }
 
-class AddressesPage extends StatefulWidget {
-  const AddressesPage({
-    required this.gateway,
-    required this.selectable,
-    super.key,
-  });
-  final CustomerGateway gateway;
-  final bool selectable;
-  @override
-  State<AddressesPage> createState() => _AddressesPageState();
-}
-
-class _AddressesPageState extends State<AddressesPage> {
-  late Future<List<Map<String, dynamic>>> future = widget.gateway.addresses();
-  void reload() => setState(() => future = widget.gateway.addresses());
-  Future<void> edit([Map<String, dynamic>? current]) async {
-    final label = TextEditingController(text: current?['label']?.toString());
-    final address = TextEditingController(
-      text: current?['formattedAddress']?.toString(),
-    );
-    final lat = TextEditingController(
-      text: current?['latitude']?.toString() ?? '30.0444',
-    );
-    final lng = TextEditingController(
-      text: current?['longitude']?.toString() ?? '31.2357',
-    );
-    final value = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          MediaQuery.viewInsetsOf(context).bottom + 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              current == null ? 'ضيف عنوان' : 'عدل العنوان',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: label,
-              decoration: const InputDecoration(labelText: 'اسم العنوان'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: address,
-              decoration: const InputDecoration(labelText: 'العنوان بالتفصيل'),
-            ),
-            if (AppEnvironment.developmentTools)
-              ExpansionTile(
-                title: const Text('إحداثيات للتجربة المحلية فقط'),
-                children: [
-                  TextField(
-                    controller: lat,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'خط العرض'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: lng,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'خط الطول'),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, {
-                'label': label.text,
-                'formattedAddress': address.text,
-                'latitude': double.tryParse(lat.text),
-                'longitude': double.tryParse(lng.text),
-              }),
-              child: const Text('حفظ العنوان'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (value != null) {
-      await widget.gateway.saveAddress(value, current?['id']?.toString());
-      reload();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AppPage(
-    title: widget.selectable ? 'اختار عنوان التوصيل' : null,
-    actions: [
-      IconButton(
-        onPressed: () => edit(),
-        icon: const Icon(Icons.add),
-        tooltip: 'ضيف عنوان',
-      ),
-    ],
-    child: FutureBuilder<List<Map<String, dynamic>>>(
-      future: future,
-      builder: (_, snap) {
-        if (snap.connectionState != ConnectionState.done) {
-          return const LoadingList();
-        }
-        if (snap.hasError) {
-          return ErrorPanel(message: arabicError(snap.error!), onRetry: reload);
-        }
-        final values = snap.data!;
-        if (values.isEmpty) {
-          return EmptyPanel(
-            title: 'مفيش عناوين محفوظة',
-            message: 'ضيف عنوان علشان تعمل طلب أسرع',
-            action: FilledButton(
-              onPressed: () => edit(),
-              child: const Text('ضيف عنوان'),
-            ),
-          );
-        }
-        return RefreshIndicator(
-          onRefresh: () async => reload(),
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: values.length,
-            itemBuilder: (_, i) {
-              final item = values[i];
-              return Card(
-                child: ListTile(
-                  onTap: widget.selectable
-                      ? () => Navigator.pop(context, item)
-                      : null,
-                  leading: const Icon(Icons.location_on_outlined),
-                  title: Text(item['label'].toString()),
-                  subtitle: Text(item['formattedAddress'].toString()),
-                  trailing: widget.selectable
-                      ? const Icon(Icons.chevron_left)
-                      : PopupMenuButton<String>(
-                          onSelected: (value) async {
-                            if (value == 'edit') {
-                              await edit(item);
-                            } else if (value == 'delete') {
-                              final confirmed = await showDialog<bool>(
-                                context: context,
-                                builder: (context) => AlertDialog(
-                                  title: const Text('تحذف العنوان؟'),
-                                  content: const Text(
-                                    'العنوان هيتشال من عناوينك المحفوظة.',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(context, false),
-                                      child: const Text('رجوع'),
-                                    ),
-                                    FilledButton(
-                                      onPressed: () =>
-                                          Navigator.pop(context, true),
-                                      child: const Text('احذف'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                              if (confirmed == true) {
-                                await widget.gateway.deleteAddress(
-                                  item['id'].toString(),
-                                );
-                                reload();
-                              }
-                            }
-                          },
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'edit', child: Text('تعديل')),
-                            PopupMenuItem(value: 'delete', child: Text('حذف')),
-                          ],
-                        ),
-                ),
-              );
-            },
-          ),
-        );
-      },
-    ),
-  );
-}
-
 class StopDraft {
   StopDraft({required this.sequence});
   int sequence;
@@ -909,7 +724,7 @@ class _OrderBuilderState extends State<OrderBuilder> {
                       context,
                       MaterialPageRoute(
                         builder: (_) => AddressesPage(
-                          gateway: widget.gateway,
+                          api: widget.gateway.api,
                           selectable: true,
                         ),
                       ),
