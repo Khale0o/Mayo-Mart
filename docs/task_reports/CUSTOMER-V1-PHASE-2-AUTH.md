@@ -4,7 +4,8 @@
 
 - `STATIC_PASS`: Customer Flutter formatting, analysis, and focused tests; API lint, typecheck,
   build, and Prisma schema validation.
-- `MANUAL_RUNTIME_PENDING`: Firebase Authentication Emulator, API, and database runtime flow.
+- `MANUAL_RUNTIME_PENDING`: end-to-end Firebase Authentication Emulator and real-device flow;
+  API Customer Web CORS runtime is verified separately below.
 - `EXTERNAL_CONFIGURATION_PENDING`: Firebase CLI/project inspection and Firebase Console Phone
   provider/test-number configuration.
 
@@ -58,6 +59,11 @@
 - `apps/customer_app/test/widget_test.dart`
 - `packages/api_client/lib/api_client.dart`
 - `pubspec.lock`
+- `services/api/src/main.ts`
+- `services/api/src/config/cors.ts`
+- `services/api/src/config/cors.spec.ts`
+- `services/api/src/config/environment.spec.ts`
+- `docs/task_reports/CUSTOMER-V1-PHASE-2-AUTH.md`
 
 ## Automated validation
 
@@ -88,6 +94,25 @@
 - `apps/runner_app` — `flutter pub get` PASS, `flutter analyze` PASS, `flutter test` PASS
   (5/5). No Runner source, configuration, or authentication behavior changed.
 - Customer formatting check PASS and `flutter analyze` PASS.
+
+## Customer Web CORS runtime correction
+
+- Root cause: `corepack pnpm --filter @city-runner/api start` executes the compiled
+  `services/api/dist/main.js`. The failing process was serving stale compiled output, so source
+  changes were not active. The existing source CORS helper also supported only fixed configured
+  origins and did not cover Flutter Web's dynamic development port.
+- The actual NestJS bootstrap now configures CORS before `app.listen()`. Development/test accepts
+  `http://localhost:<port>` and `http://127.0.0.1:<port>`; staging/production requires a
+  comma-separated exact `CORS_ALLOWED_ORIGINS` allowlist. Wildcards remain invalid, credentials
+  remain disabled, and requests without `Origin` remain usable.
+- Real bounded verification used the rebuilt API through the exact owner command. `OPTIONS
+/v1/auth/sync` from `http://localhost:65240` returned **204** with
+  `Access-Control-Allow-Origin: http://localhost:65240`, methods
+  `GET,POST,PUT,PATCH,DELETE,OPTIONS`, and headers
+  `Content-Type,Authorization,Idempotency-Key`. The unauthenticated POST reached the auth guard and
+  returned **401**, confirming the browser request is no longer stopped by CORS.
+- API formatter, lint, typecheck, all unit tests (**58/58**), and production build passed. The
+  bounded API process was stopped after verification.
 
 ## Manual runtime handoff
 
@@ -126,8 +151,7 @@ the Firebase Phone provider, configure approved test numbers/codes, refresh
 - No Firebase role, account status, UID, or phone is trusted from Customer input.
 - No Firestore, Functions, Hosting, Runner/Admin auth, marketplace, maps, payment, dispatch,
   tracking, or notification work was modified.
-- Firebase CLI is not installed in this environment, so `firebase use` and `firebase apps:list`
-  could not be run. Firebase Authentication Emulator and real Firebase Phone runtime verification
-  remain pending.
+- Firebase Authentication Emulator end-to-end and real Firebase Phone/device verification remain
+  pending; the external Firebase Console actions listed above are unchanged.
 - The next phase should begin only after the owner completes the Firebase Console/device-runtime
   handoff and the focused API emulator/database test passes.

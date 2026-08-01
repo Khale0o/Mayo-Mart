@@ -12,7 +12,11 @@ async function bootstrap(): Promise<void> {
 
   app.useLogger(app.get(Logger));
   app.setGlobalPrefix('v1');
-  configureCors(app, config.get<string>('CORS_ALLOWED_ORIGINS'));
+  configureCors(
+    app,
+    config.get<string>('CORS_ALLOWED_ORIGINS'),
+    config.get<string>('NODE_ENV', 'development'),
+  );
   app.useGlobalPipes(
     new ValidationPipe({
       forbidNonWhitelisted: true,
@@ -21,7 +25,6 @@ async function bootstrap(): Promise<void> {
     }),
   );
   app.enableShutdownHooks();
-
   await app.listen(config.get<number>('PORT', 3000));
 }
 

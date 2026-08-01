@@ -92,5 +92,13 @@ describe('production CORS safety', () => {
         CORS_ALLOWED_ORIGINS: '*',
       }).error,
     ).toBeDefined();
+    expect(
+      environmentSchema.validate({
+        ...production,
+        NODE_ENV: 'staging',
+        PAYMENT_PROVIDER: 'FAKE',
+        CORS_ALLOWED_ORIGINS: 'https://customer.example',
+      }).error,
+    ).toBeUndefined();
   });
 });

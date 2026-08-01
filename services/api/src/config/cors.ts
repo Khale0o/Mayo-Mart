@@ -9,9 +9,13 @@ export function parseCorsAllowedOrigins(value: string | undefined): string[] {
   return [...new Set(value.split(',').map((entry) => normalizeOrigin(entry)))];
 }
 
-export function configureCors(app: INestApplication, configuredOrigins: string | undefined): void {
+export function configureCors(
+  app: INestApplication,
+  configuredOrigins: string | undefined,
+  environment = 'development',
+): void {
   const allowedOrigins = new Set(parseCorsAllowedOrigins(configuredOrigins));
-  if (allowedOrigins.size === 0) return;
+  const allowDevelopmentLocalhost = environment === 'development' || environment === 'test';
 
   app.enableCors({
     allowedHeaders,
@@ -22,13 +26,29 @@ export function configureCors(app: INestApplication, configuredOrigins: string |
       origin: string | undefined,
       callback: (error: Error | null, allow?: boolean) => void,
     ) => {
-      if (origin === undefined || allowedOrigins.has(origin)) {
+      if (isCorsOriginAllowed(origin, allowedOrigins, allowDevelopmentLocalhost)) {
         callback(null, true);
         return;
       }
       callback(null, false);
     },
   });
+}
+
+export function isCorsOriginAllowed(
+  origin: string | undefined,
+  allowedOrigins: ReadonlySet<string>,
+  allowDevelopmentLocalhost: boolean,
+): boolean {
+  return (
+    origin === undefined ||
+    allowedOrigins.has(origin) ||
+    (allowDevelopmentLocalhost && isLocalDevelopmentOrigin(origin))
+  );
+}
+
+function isLocalDevelopmentOrigin(origin: string): boolean {
+  return /^http:\/\/(?:localhost|127\.0\.0\.1):\d+$/u.test(origin);
 }
 
 function normalizeOrigin(value: string): string {

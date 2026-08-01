@@ -1,7 +1,9 @@
 import Joi from 'joi';
 
 export const environmentSchema = Joi.object({
-  NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
+  NODE_ENV: Joi.string()
+    .valid('development', 'test', 'staging', 'production')
+    .default('development'),
   PORT: Joi.number().port().default(3000),
   CORS_ALLOWED_ORIGINS: Joi.string().trim().optional(),
   LOG_LEVEL: Joi.string()
@@ -44,14 +46,18 @@ export const environmentSchema = Joi.object({
       message: 'Firebase Authentication Emulator is development-only',
     });
   }
+  const corsOrigins = value.CORS_ALLOWED_ORIGINS;
+  if (typeof corsOrigins === 'string' && !hasOnlyExactCorsOrigins(corsOrigins)) {
+    return helpers.error('any.invalid', {
+      message: 'CORS_ALLOWED_ORIGINS must contain comma-separated exact HTTP(S) origins',
+    });
+  }
   if (
-    value.NODE_ENV === 'production' &&
-    (typeof value.CORS_ALLOWED_ORIGINS !== 'string' ||
-      value.CORS_ALLOWED_ORIGINS.trim().length === 0 ||
-      value.CORS_ALLOWED_ORIGINS.split(',').some((origin) => origin.trim() === '*'))
+    (value.NODE_ENV === 'staging' || value.NODE_ENV === 'production') &&
+    (typeof corsOrigins !== 'string' || corsOrigins.trim().length === 0)
   ) {
     return helpers.error('any.invalid', {
-      message: 'Production CORS requires an explicit configured allowlist',
+      message: 'Staging and production CORS require an explicit configured allowlist',
     });
   }
   if (
@@ -79,3 +85,24 @@ export const environmentSchema = Joi.object({
   }
   return value;
 });
+
+function hasOnlyExactCorsOrigins(value: string): boolean {
+  const origins = value.split(',').map((origin) => origin.trim());
+  if (origins.some((origin) => !origin || origin === '*')) return false;
+  return origins.every((origin) => {
+    try {
+      const url = new URL(origin);
+      return (
+        (url.protocol === 'http:' || url.protocol === 'https:') &&
+        !url.username &&
+        !url.password &&
+        url.pathname === '/' &&
+        !url.search &&
+        !url.hash &&
+        url.origin === origin
+      );
+    } catch {
+      return false;
+    }
+  });
+}
