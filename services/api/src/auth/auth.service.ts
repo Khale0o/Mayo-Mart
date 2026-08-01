@@ -103,7 +103,10 @@ export class AuthService {
 
   private assertActive(user: Pick<AuthenticatedUser, 'status'>): void {
     if (user.status !== 'ACTIVE') {
-      throw new UnauthorizedException('Authentication required');
+      throw new UnauthorizedException({
+        code: user.status === 'SUSPENDED' ? 'ACCOUNT_SUSPENDED' : 'ACCOUNT_DELETED',
+        message: 'Authentication required',
+      });
     }
   }
 

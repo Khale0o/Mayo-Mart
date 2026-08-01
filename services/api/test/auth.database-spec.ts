@@ -301,6 +301,27 @@ describe('authentication foundation', () => {
     },
   );
 
+  it.each([
+    ['SUSPENDED', 'ACCOUNT_SUSPENDED'],
+    ['DELETED', 'ACCOUNT_DELETED'],
+  ] as const)(
+    'returns safe %s sync state code without exposing identity data',
+    async (status, code) => {
+      const fixture = nextIdentity();
+      accept(fixture);
+      const synchronized = await sync(fixture).expect(200);
+      await prisma.user.update({
+        where: { id: responseBody<UserResponse>(synchronized).id },
+        data: { status },
+      });
+
+      const response = await sync(fixture).expect(401);
+
+      expect(response.body).toMatchObject({ code, message: 'Authentication required' });
+      expect(JSON.stringify(response.body)).not.toContain(fixture.identity.subject);
+    },
+  );
+
   it('returns 403 when the database role is insufficient', async () => {
     const fixture = nextIdentity();
     accept(fixture);

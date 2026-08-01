@@ -14,6 +14,7 @@ export const environmentSchema = Joi.object({
     .uri({ scheme: ['redis', 'rediss'] })
     .default('redis://localhost:6379'),
   FIREBASE_PROJECT_ID: Joi.string().trim().min(1).optional(),
+  FIREBASE_AUTH_EMULATOR_HOST: Joi.string().trim().min(1).optional(),
   AUTH_VERIFIER: Joi.string().valid('FIREBASE', 'DEV').default('FIREBASE'),
   DEV_TOOLS_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   DEV_AUTH_SECRET: Joi.string().min(32).optional(),
@@ -36,6 +37,11 @@ export const environmentSchema = Joi.object({
   ) {
     return helpers.error('any.invalid', {
       message: 'Development authentication and tools are forbidden in production',
+    });
+  }
+  if (value.NODE_ENV !== 'development' && value.FIREBASE_AUTH_EMULATOR_HOST) {
+    return helpers.error('any.invalid', {
+      message: 'Firebase Authentication Emulator is development-only',
     });
   }
   if (
