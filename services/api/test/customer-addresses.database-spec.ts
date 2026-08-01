@@ -43,9 +43,12 @@ interface ProfileBody {
 interface AddressBody {
   id: string;
   label: string;
+  customLabel: string | null;
   formattedAddress: string;
   latitude: number;
   longitude: number;
+  isDefault: boolean;
+  coverage: { state: string; reasonCode: string } | null;
 }
 
 interface ErrorBody {
@@ -56,6 +59,8 @@ describe('customer profile, addresses, and coverage', () => {
   const verifier = new FakeTokenVerifier();
   const userIds = new Set<string>();
   const zoneIds = new Set<string>();
+  const phaseCodes = new Set<string>();
+  const neighborhoodCodes = new Set<string>();
   let app: INestApplication;
   let server: Server;
   let prisma: PrismaService;
@@ -112,15 +117,48 @@ describe('customer profile, addresses, and coverage', () => {
     ]);
   };
 
-  const createZone = async (status: 'ACTIVE' | 'INACTIVE' = 'ACTIVE'): Promise<void> => {
+  const createZone = async (
+    status: 'ACTIVE' | 'INACTIVE' = 'ACTIVE',
+    coverageState: 'AVAILABLE' | 'COMING_SOON' | 'TEMPORARILY_UNAVAILABLE' = 'AVAILABLE',
+    priority = 0,
+  ): Promise<void> => {
     const id = randomUUID();
+    const suffix = id.replaceAll('-', '').slice(0, 12).toUpperCase();
+    const phaseCode = `TEST_PHASE_${suffix}`;
+    const neighborhoodCode = `TEST_NEIGHBORHOOD_${suffix}`;
+    phaseCodes.add(phaseCode);
+    neighborhoodCodes.add(neighborhoodCode);
+    await prisma.phase.create({
+      data: {
+        code: phaseCode,
+        cityCode: 'MAYO_15',
+        nameAr: 'مرحلة اختبارية',
+        classification: 'TEST',
+      },
+    });
+    await prisma.neighborhood.create({
+      data: {
+        code: neighborhoodCode,
+        phaseCode,
+        nameAr: 'مجاورة اختبارية',
+        classification: 'TEST',
+      },
+    });
     zoneIds.add(id);
     await prisma.$executeRaw`
-      INSERT INTO "service_zones" ("id", "name", "status", "boundary", "updated_at")
+      INSERT INTO "service_zones" (
+        "id", "code", "city_code", "name", "status", "coverage_state", "priority",
+        "classification", "boundary", "updated_at"
+      )
       VALUES (
         ${id}::uuid,
+        ${`TEST_ZONE_${suffix}`},
+        'MAYO_15',
         ${`Phase 1C Zone ${id}`},
         ${status}::service_zone_status,
+        ${coverageState}::coverage_state,
+        ${priority},
+        'TEST',
         ST_Multi(ST_GeomFromText(
           'POLYGON((30 30, 32 30, 32 32, 30 32, 30 30))',
           4326
@@ -130,16 +168,18 @@ describe('customer profile, addresses, and coverage', () => {
     `;
   };
 
-  const postAddress = (
-    user: TestUser,
-    overrides: Partial<Omit<AddressBody, 'id'>> = {},
-  ): request.Test =>
+  const postAddress = (user: TestUser, overrides: Record<string, unknown> = {}): request.Test =>
     request(server)
       .post('/v1/customer/addresses')
       .set(authorization(user.token))
+      .set('Idempotency-Key', `address-${randomUUID()}`)
       .send({
-        label: 'Home',
-        formattedAddress: 'Inside coverage',
+        label: 'HOME',
+        cityCode: [...phaseCodes].at(-1) ? 'MAYO_15' : 'MAYO_15',
+        phaseCode: [...phaseCodes].at(-1),
+        neighborhoodCode: [...neighborhoodCodes].at(-1),
+        streetOrMarket: 'شارع اختباري',
+        building: '12',
         latitude: 31,
         longitude: 31,
         ...overrides,
@@ -182,6 +222,14 @@ describe('customer profile, addresses, and coverage', () => {
       await prisma.$executeRaw`DELETE FROM "service_zones" WHERE "id" = ${id}::uuid`;
     }
     zoneIds.clear();
+    if (neighborhoodCodes.size > 0) {
+      await prisma.neighborhood.deleteMany({ where: { code: { in: [...neighborhoodCodes] } } });
+      neighborhoodCodes.clear();
+    }
+    if (phaseCodes.size > 0) {
+      await prisma.phase.deleteMany({ where: { code: { in: [...phaseCodes] } } });
+      phaseCodes.clear();
+    }
   });
 
   afterAll(async () => {
@@ -245,18 +293,24 @@ describe('customer profile, addresses, and coverage', () => {
     const user = await createUser();
     await putProfile(user).expect(200);
     await createZone();
+    const before = await prisma.address.count();
     await request(server)
       .post('/v1/customer/addresses')
       .set(authorization(user.token))
+      .set('Idempotency-Key', `address-${randomUUID()}`)
       .send({
-        label: 'Home',
-        formattedAddress: 'Inside coverage',
+        label: 'HOME',
+        cityCode: 'MAYO_15',
+        phaseCode: [...phaseCodes].at(-1),
+        neighborhoodCode: [...neighborhoodCodes].at(-1),
+        streetOrMarket: 'شارع اختباري',
+        building: '12',
         latitude: 31,
         longitude: 31,
         customerId: randomUUID(),
       })
       .expect(400);
-    await expect(prisma.address.count()).resolves.toBe(0);
+    await expect(prisma.address.count()).resolves.toBe(before);
   });
 
   it('creates an address inside active coverage with database-managed geometry', async () => {
@@ -265,7 +319,13 @@ describe('customer profile, addresses, and coverage', () => {
     await createZone();
     const response = await postAddress(user).expect(201);
     const address = body<AddressBody>(response);
-    expect(address).toMatchObject({ latitude: 31, longitude: 31 });
+    expect(address).toMatchObject({
+      label: 'HOME',
+      latitude: 31,
+      longitude: 31,
+      isDefault: true,
+      coverage: { state: 'AVAILABLE', reasonCode: 'COVERAGE_AVAILABLE' },
+    });
     expect(response.body).not.toHaveProperty('customerId');
     const geometry = await prisma.$queryRaw<Array<{ point: string }>>`
       SELECT ST_AsText("location") AS point
@@ -275,15 +335,27 @@ describe('customer profile, addresses, and coverage', () => {
     expect(geometry).toEqual([{ point: 'POINT(31 31)' }]);
   });
 
-  it('rejects an address outside active service zones', async () => {
+  it('returns outside service area without persisting a coverage check', async () => {
     const user = await createUser();
     await putProfile(user).expect(200);
     await createZone();
-    const response = await postAddress(user, {
-      latitude: 40,
-      longitude: 40,
-    }).expect(400);
-    expect(body<ErrorBody>(response).message).toBe('Address is outside the active service area');
+    const before = await prisma.address.count();
+    const response = await request(server)
+      .post('/v1/customer/addresses/coverage-check')
+      .set(authorization(user.token))
+      .send({
+        cityCode: 'MAYO_15',
+        phaseCode: [...phaseCodes].at(-1),
+        neighborhoodCode: [...neighborhoodCodes].at(-1),
+        latitude: 40,
+        longitude: 40,
+      })
+      .expect(200);
+    expect(response.body).toEqual({
+      state: 'OUTSIDE_SERVICE_AREA',
+      reasonCode: 'COVERAGE_OUTSIDE_SERVICE_AREA',
+    });
+    await expect(prisma.address.count()).resolves.toBe(before);
   });
 
   it('accepts a point on the active-zone boundary through ST_Covers', async () => {
@@ -299,8 +371,8 @@ describe('customer profile, addresses, and coverage', () => {
     await putProfile(first).expect(200);
     await putProfile(second).expect(200);
     await createZone();
-    const firstAddress = await postAddress(first, { label: 'First' }).expect(201);
-    await postAddress(second, { label: 'Second' }).expect(201);
+    const firstAddress = await postAddress(first, { label: 'HOME' }).expect(201);
+    await postAddress(second, { label: 'WORK' }).expect(201);
     const response = await request(server)
       .get('/v1/customer/addresses')
       .set(authorization(first.token))
@@ -318,10 +390,10 @@ describe('customer profile, addresses, and coverage', () => {
     const response = await request(server)
       .patch(`/v1/customer/addresses/${body<AddressBody>(created).id}`)
       .set(authorization(user.token))
-      .send({ label: '  Work  ', latitude: 31.5 })
+      .send({ label: 'WORK', latitude: 31.5 })
       .expect(200);
     expect(body<AddressBody>(response)).toMatchObject({
-      label: 'Work',
+      label: 'WORK',
       latitude: 31.5,
       longitude: 31,
     });
@@ -355,7 +427,7 @@ describe('customer profile, addresses, and coverage', () => {
     await request(server)
       .patch(`/v1/customer/addresses/${id}`)
       .set(authorization(other.token))
-      .send({ label: 'Stolen' })
+      .send({ label: 'WORK' })
       .expect(404);
     await request(server)
       .delete(`/v1/customer/addresses/${id}`)
@@ -373,6 +445,274 @@ describe('customer profile, addresses, and coverage', () => {
     await putProfile(user).expect(200);
     await createZone();
     await postAddress(user, coordinates).expect(400);
+  });
+
+  it('lists only active phases and neighborhoods with safe public fields', async () => {
+    await createZone();
+    const phaseCode = [...phaseCodes].at(-1)!;
+    const neighborhoodCode = [...neighborhoodCodes].at(-1)!;
+    const inactivePhase = `INACTIVE_${randomUUID().replaceAll('-', '').slice(0, 10)}`;
+    phaseCodes.add(inactivePhase);
+    await prisma.phase.create({
+      data: {
+        code: inactivePhase,
+        cityCode: 'MAYO_15',
+        nameAr: 'مرحلة غير نشطة',
+        status: 'INACTIVE',
+        classification: 'TEST',
+      },
+    });
+    const phases = await request(server).get('/v1/locations/phases').expect(200);
+    expect(phases.body).toContainEqual({
+      code: phaseCode,
+      nameAr: 'مرحلة اختبارية',
+      classification: 'TEST',
+    });
+    expect(JSON.stringify(phases.body)).not.toContain(inactivePhase);
+    const neighborhoods = await request(server)
+      .get(`/v1/locations/phases/${phaseCode}/neighborhoods`)
+      .expect(200);
+    expect(neighborhoods.body).toContainEqual({
+      code: neighborhoodCode,
+      nameAr: 'مجاورة اختبارية',
+      classification: 'TEST',
+    });
+  });
+
+  it('rejects inactive and mismatched locality selections', async () => {
+    const user = await createUser();
+    await putProfile(user).expect(200);
+    await createZone();
+    const firstPhase = [...phaseCodes].at(-1)!;
+    const firstNeighborhood = [...neighborhoodCodes].at(-1)!;
+    await createZone();
+    const secondPhase = [...phaseCodes].at(-1)!;
+    await postAddress(user, {
+      phaseCode: secondPhase,
+      neighborhoodCode: firstNeighborhood,
+    }).expect(400);
+    await prisma.phase.update({ where: { code: firstPhase }, data: { status: 'INACTIVE' } });
+    await postAddress(user, {
+      phaseCode: firstPhase,
+      neighborhoodCode: firstNeighborhood,
+    }).expect(400);
+  });
+
+  it('validates structured labels, precision, building/plot, place metadata, and protected fields', async () => {
+    const user = await createUser();
+    await putProfile(user).expect(200);
+    await createZone();
+    const valid = await postAddress(user, {
+      label: 'OTHER',
+      customLabel: 'بيت العائلة ٢',
+      streetOrMarket: '  شارع   السوق  ',
+      building: undefined,
+      plot: '١٢',
+      floor: 'الثاني',
+      apartment: '٤',
+    }).expect(201);
+    expect(body<AddressBody>(valid)).toMatchObject({
+      label: 'OTHER',
+      customLabel: 'بيت العائلة ٢',
+    });
+    await postAddress(user, { label: 'OTHER', customLabel: undefined }).expect(400);
+    await postAddress(user, { building: undefined, plot: undefined }).expect(400);
+    await postAddress(user, { placeId: 'provider-place', placeProvider: undefined }).expect(400);
+    await postAddress(user, { latitude: 31.1234567 }).expect(400);
+    await postAddress(user, { customerId: user.id }).expect(400);
+    await postAddress(user, { isDefault: true }).expect(400);
+    await postAddress(user, { coverageState: 'AVAILABLE' }).expect(400);
+  });
+
+  it('supports owned detail reads and hides detail/default operations from another customer', async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    await putProfile(owner).expect(200);
+    await putProfile(other).expect(200);
+    await createZone();
+    const created = await postAddress(owner).expect(201);
+    const addressId = body<AddressBody>(created).id;
+    await request(server)
+      .get(`/v1/customer/addresses/${addressId}`)
+      .set(authorization(owner.token))
+      .expect(200);
+    await request(server)
+      .get(`/v1/customer/addresses/${addressId}`)
+      .set(authorization(other.token))
+      .expect(404);
+    await request(server)
+      .post(`/v1/customer/addresses/${addressId}/default`)
+      .set(authorization(other.token))
+      .expect(404);
+  });
+
+  it('enforces deterministic default creation, switching, replay, and replacement on delete', async () => {
+    const user = await createUser();
+    await putProfile(user).expect(200);
+    await createZone();
+    const first = body<AddressBody>(await postAddress(user, { label: 'HOME' }).expect(201));
+    const second = body<AddressBody>(await postAddress(user, { label: 'WORK' }).expect(201));
+    const third = body<AddressBody>(await postAddress(user, { label: 'FAMILY' }).expect(201));
+    expect(first.isDefault).toBe(true);
+    expect(second.isDefault).toBe(false);
+    const switched = await request(server)
+      .post(`/v1/customer/addresses/${second.id}/default`)
+      .set(authorization(user.token))
+      .expect(200);
+    expect(body<AddressBody>(switched).isDefault).toBe(true);
+    await request(server)
+      .post(`/v1/customer/addresses/${second.id}/default`)
+      .set(authorization(user.token))
+      .expect(200);
+    await request(server)
+      .delete(`/v1/customer/addresses/${second.id}`)
+      .set(authorization(user.token))
+      .expect(204);
+    const list = body<AddressBody[]>(
+      await request(server)
+        .get('/v1/customer/addresses')
+        .set(authorization(user.token))
+        .expect(200),
+    );
+    expect(list).toHaveLength(2);
+    expect(list.find((address) => address.id === third.id)?.isDefault).toBe(true);
+    expect(list.find((address) => address.id === first.id)?.isDefault).toBe(false);
+    await expect(
+      prisma.address.count({
+        where: { customer: { userId: user.id }, deletedAt: null, isDefault: true },
+      }),
+    ).resolves.toBe(1);
+  });
+
+  it('serializes concurrent creates and preserves exactly one active default', async () => {
+    const user = await createUser();
+    await putProfile(user).expect(200);
+    await createZone();
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, (_, index) =>
+        postAddress(user, { label: index === 0 ? 'HOME' : 'WORK', building: `${index + 1}` }),
+      ),
+    );
+    expect(responses.every((response) => response.status === 201)).toBe(true);
+    await expect(
+      prisma.address.count({
+        where: { customer: { userId: user.id }, deletedAt: null, isDefault: true },
+      }),
+    ).resolves.toBe(1);
+  });
+
+  it('replays an identical create idempotently and rejects key reuse for another request', async () => {
+    const user = await createUser();
+    await putProfile(user).expect(200);
+    await createZone();
+    const key = `address-${randomUUID()}`;
+    const payload = {
+      label: 'HOME',
+      cityCode: 'MAYO_15',
+      phaseCode: [...phaseCodes].at(-1),
+      neighborhoodCode: [...neighborhoodCodes].at(-1),
+      streetOrMarket: 'شارع اختباري',
+      building: '12',
+      latitude: 31,
+      longitude: 31,
+    };
+    const create = (requestBody = payload): request.Test =>
+      request(server)
+        .post('/v1/customer/addresses')
+        .set(authorization(user.token))
+        .set('Idempotency-Key', key)
+        .send(requestBody);
+    const first = await create().expect(201);
+    const replay = await create().expect(201);
+    expect(body<AddressBody>(replay).id).toBe(body<AddressBody>(first).id);
+    await create({ ...payload, building: '99' }).expect(409);
+    await expect(prisma.address.count({ where: { customer: { userId: user.id } } })).resolves.toBe(
+      1,
+    );
+  });
+
+  it.each([
+    ['COMING_SOON', 'COVERAGE_COMING_SOON'],
+    ['TEMPORARILY_UNAVAILABLE', 'COVERAGE_TEMPORARILY_UNAVAILABLE'],
+  ] as const)('returns %s from server-owned zone state', async (coverageState, reasonCode) => {
+    const user = await createUser();
+    await putProfile(user).expect(200);
+    await createZone('ACTIVE', coverageState, 1000);
+    const response = await postAddress(user).expect(201);
+    expect(body<AddressBody>(response).coverage).toEqual({ state: coverageState, reasonCode });
+  });
+
+  it('uses priority then safe state precedence for overlapping zones', async () => {
+    const user = await createUser();
+    await putProfile(user).expect(200);
+    await createZone('ACTIVE', 'AVAILABLE', 1);
+    await createZone('ACTIVE', 'TEMPORARILY_UNAVAILABLE', 10);
+    const response = await postAddress(user).expect(201);
+    expect(body<AddressBody>(response).coverage?.state).toBe('TEMPORARILY_UNAVAILABLE');
+  });
+
+  it('revalidates coordinate changes but not instructions-only updates', async () => {
+    const user = await createUser();
+    await putProfile(user).expect(200);
+    await createZone();
+    const created = body<AddressBody>(await postAddress(user).expect(201));
+    const before = await prisma.address.findUniqueOrThrow({ where: { id: created.id } });
+    await request(server)
+      .patch(`/v1/customer/addresses/${created.id}`)
+      .set(authorization(user.token))
+      .send({ deliveryInstructions: 'اتصل عند الوصول' })
+      .expect(200);
+    const textOnly = await prisma.address.findUniqueOrThrow({ where: { id: created.id } });
+    expect(textOnly.latitude.equals(before.latitude)).toBe(true);
+    expect(textOnly.longitude.equals(before.longitude)).toBe(true);
+    expect(textOnly.lastValidatedAt).toEqual(before.lastValidatedAt);
+    const moved = await request(server)
+      .patch(`/v1/customer/addresses/${created.id}`)
+      .set(authorization(user.token))
+      .send({ latitude: 40, longitude: 40 })
+      .expect(200);
+    expect(body<AddressBody>(moved).coverage?.state).toBe('OUTSIDE_SERVICE_AREA');
+  });
+
+  it('keeps legacy addresses readable and order address snapshots unchanged after saved-address edits', async () => {
+    const user = await createUser();
+    await putProfile(user).expect(200);
+    const profile = await prisma.customerProfile.findUniqueOrThrow({ where: { userId: user.id } });
+    const legacy = await prisma.address.create({
+      data: {
+        customerId: profile.id,
+        label: 'Legacy Home',
+        formattedAddress: 'Legacy snapshot address',
+        latitude: 31,
+        longitude: 31,
+      },
+    });
+    const order = await prisma.order.create({
+      data: {
+        customerUserId: user.id,
+        customerId: profile.id,
+        savedDeliveryAddressId: legacy.id,
+        deliveryFormattedAddress: legacy.formattedAddress,
+        deliveryLatitude: legacy.latitude,
+        deliveryLongitude: legacy.longitude,
+        currency: 'EGP',
+      },
+    });
+    const read = await request(server)
+      .get(`/v1/customer/addresses/${legacy.id}`)
+      .set(authorization(user.token))
+      .expect(200);
+    expect(body<AddressBody>(read).label).toBe('Legacy Home');
+    await prisma.address.update({
+      where: { id: legacy.id },
+      data: { formattedAddress: 'Changed saved address' },
+    });
+    await expect(
+      prisma.order.findUniqueOrThrow({ where: { id: order.id } }),
+    ).resolves.toMatchObject({
+      deliveryFormattedAddress: 'Legacy snapshot address',
+    });
+    await prisma.order.delete({ where: { id: order.id } });
   });
 
   it.each(['SUSPENDED', 'DELETED'] as const)('continues to block %s customers', async (status) => {
@@ -406,7 +746,7 @@ describe('customer profile, addresses, and coverage', () => {
     await approveAsRunner(user);
     await createZone();
 
-    const created = await postAddress(user, { label: 'Runner Home' }).expect(201);
+    const created = await postAddress(user, { label: 'HOME' }).expect(201);
     const addressId = body<AddressBody>(created).id;
     const list = await request(server)
       .get('/v1/customer/addresses')
@@ -417,13 +757,15 @@ describe('customer profile, addresses, and coverage', () => {
     await request(server)
       .patch(`/v1/customer/addresses/${addressId}`)
       .set(authorization(user.token))
-      .send({ label: 'Runner Work', latitude: 31.25 })
+      .send({ label: 'WORK', latitude: 31.25 })
       .expect(200);
     await request(server)
       .delete(`/v1/customer/addresses/${addressId}`)
       .set(authorization(user.token))
       .expect(204);
-    await expect(prisma.address.count({ where: { id: addressId } })).resolves.toBe(0);
+    await expect(
+      prisma.address.count({ where: { id: addressId, deletedAt: { not: null } } }),
+    ).resolves.toBe(1);
   });
 
   it('keeps address ownership isolation for approved RUNNER users', async () => {
@@ -444,7 +786,7 @@ describe('customer profile, addresses, and coverage', () => {
     await request(server)
       .patch(`/v1/customer/addresses/${addressId}`)
       .set(authorization(runner.token))
-      .send({ label: 'Not Owned' })
+      .send({ label: 'WORK' })
       .expect(404);
     await request(server)
       .delete(`/v1/customer/addresses/${addressId}`)

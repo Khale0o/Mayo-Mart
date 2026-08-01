@@ -16,8 +16,12 @@ describe('customer input DTOs', () => {
 
   it('rejects invalid address coordinates', async () => {
     const dto = plainToInstance(CreateAddressDto, {
-      label: 'Home',
-      formattedAddress: 'Test address',
+      label: 'HOME',
+      cityCode: 'MAYO_15',
+      phaseCode: 'TEST_PHASE',
+      neighborhoodCode: 'TEST_NEIGHBORHOOD',
+      streetOrMarket: 'شارع تجريبي',
+      building: '1',
       latitude: 91,
       longitude: 181,
     });

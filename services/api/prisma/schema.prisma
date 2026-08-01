@@ -75,6 +75,40 @@ enum ServiceZoneStatus {
   @@map("service_zone_status")
 }
 
+enum LocalityStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("locality_status")
+}
+
+enum LocalityDataClassification {
+  VERIFIED
+  LEGACY
+  DEMO
+  TEST
+
+  @@map("locality_data_classification")
+}
+
+enum AddressLabel {
+  HOME
+  WORK
+  FAMILY
+  OTHER
+
+  @@map("address_label")
+}
+
+enum CoverageState {
+  AVAILABLE
+  COMING_SOON
+  OUTSIDE_SERVICE_AREA
+  TEMPORARILY_UNAVAILABLE
+
+  @@map("coverage_state")
+}
+
 enum OrderStatus {
   DRAFT
   QUOTED
@@ -377,20 +411,98 @@ model Vehicle {
 }
 
 model Address {
-  id                String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  customerId        String                               @map("customer_id") @db.Uuid
-  label             String                               @db.VarChar(80)
-  formattedAddress  String                               @map("formatted_address") @db.VarChar(500)
-  latitude          Decimal                              @db.Decimal(9, 6)
-  longitude         Decimal                              @db.Decimal(9, 6)
-  location          Unsupported("geometry(Point,4326)")?
-  createdAt         DateTime                             @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(3)
-  customer          CustomerProfile                      @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  snapshottedOrders Order[]
+  id                   String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId           String                               @map("customer_id") @db.Uuid
+  label                String                               @db.VarChar(80)
+  labelKind            AddressLabel?                        @map("label_kind")
+  customLabel          String?                              @map("custom_label") @db.VarChar(40)
+  cityCode             String?                              @map("city_code") @db.VarChar(40)
+  cityNameAr           String?                              @map("city_name_ar") @db.VarChar(120)
+  phaseCode            String?                              @map("phase_code") @db.VarChar(40)
+  phaseNameAr          String?                              @map("phase_name_ar") @db.VarChar(120)
+  neighborhoodCode     String?                              @map("neighborhood_code") @db.VarChar(40)
+  neighborhoodNameAr   String?                              @map("neighborhood_name_ar") @db.VarChar(120)
+  streetOrMarket       String?                              @map("street_or_market") @db.VarChar(160)
+  building             String?                              @db.VarChar(40)
+  plot                 String?                              @db.VarChar(40)
+  floor                String?                              @db.VarChar(30)
+  apartment            String?                              @db.VarChar(30)
+  landmark             String?                              @db.VarChar(160)
+  deliveryInstructions String?                              @map("delivery_instructions") @db.VarChar(500)
+  formattedAddress     String                               @map("formatted_address") @db.VarChar(500)
+  latitude             Decimal                              @db.Decimal(9, 6)
+  longitude            Decimal                              @db.Decimal(9, 6)
+  location             Unsupported("geometry(Point,4326)")?
+  placeId              String?                              @map("place_id") @db.VarChar(240)
+  placeProvider        String?                              @map("place_provider") @db.VarChar(40)
+  pinAccuracyMeters    Decimal?                             @map("pin_accuracy_meters") @db.Decimal(10, 2)
+  coverageState        CoverageState?                       @map("coverage_state")
+  isDefault            Boolean                              @default(false) @map("is_default")
+  idempotencyKey       String?                              @map("idempotency_key") @db.VarChar(160)
+  requestFingerprint   String?                              @map("request_fingerprint") @db.VarChar(64)
+  lastValidatedAt      DateTime?                            @map("last_validated_at") @db.Timestamptz(3)
+  deletedAt            DateTime?                            @map("deleted_at") @db.Timestamptz(3)
+  createdAt            DateTime                             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  customer             CustomerProfile                      @relation(fields: [customerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  city                 City?                                @relation(fields: [cityCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  phase                Phase?                               @relation(fields: [phaseCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  neighborhood         Neighborhood?                        @relation(fields: [neighborhoodCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  snapshottedOrders    Order[]
 
+  @@unique([customerId, idempotencyKey], map: "addresses_customer_idempotency_key")
   @@index([customerId], map: "addresses_customer_id_idx")
+  @@index([cityCode], map: "addresses_city_code_idx")
+  @@index([phaseCode], map: "addresses_phase_code_idx")
+  @@index([neighborhoodCode], map: "addresses_neighborhood_code_idx")
   @@map("addresses")
+}
+
+model City {
+  code           String                     @id @db.VarChar(40)
+  nameAr         String                     @map("name_ar") @db.VarChar(120)
+  status         LocalityStatus             @default(ACTIVE)
+  classification LocalityDataClassification @default(VERIFIED)
+  createdAt      DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  phases         Phase[]
+  addresses      Address[]
+  serviceZones   ServiceZone[]
+
+  @@map("cities")
+}
+
+model Phase {
+  code           String                     @id @db.VarChar(40)
+  cityCode       String                     @map("city_code") @db.VarChar(40)
+  nameAr         String                     @map("name_ar") @db.VarChar(120)
+  aliases        String[]                   @default([])
+  status         LocalityStatus             @default(ACTIVE)
+  classification LocalityDataClassification @default(VERIFIED)
+  createdAt      DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  city           City                       @relation(fields: [cityCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  neighborhoods  Neighborhood[]
+  addresses      Address[]
+
+  @@index([cityCode, status], map: "phases_city_status_idx")
+  @@map("phases")
+}
+
+model Neighborhood {
+  code           String                     @id @db.VarChar(40)
+  phaseCode      String                     @map("phase_code") @db.VarChar(40)
+  nameAr         String                     @map("name_ar") @db.VarChar(120)
+  aliases        String[]                   @default([])
+  status         LocalityStatus             @default(ACTIVE)
+  classification LocalityDataClassification @default(VERIFIED)
+  createdAt      DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  phase          Phase                      @relation(fields: [phaseCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  addresses      Address[]
+
+  @@index([phaseCode, status], map: "neighborhoods_phase_status_idx")
+  @@map("neighborhoods")
 }
 
 model Order {
@@ -796,15 +908,21 @@ model StopStatusHistory {
 }
 
 model ServiceZone {
-  id        String                                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name      String                                     @unique(map: "service_zones_name_key") @db.VarChar(120)
-  status    ServiceZoneStatus                          @default(ACTIVE)
-  boundary  Unsupported("geometry(MultiPolygon,4326)")
-  createdAt DateTime                                   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime                                   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  runners   RunnerProfile[]
+  id             String                                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code           String?                                    @unique(map: "service_zones_code_key") @db.VarChar(80)
+  cityCode       String                                     @map("city_code") @db.VarChar(40)
+  name           String                                     @unique(map: "service_zones_name_key") @db.VarChar(120)
+  status         ServiceZoneStatus                          @default(ACTIVE)
+  coverageState  CoverageState                              @default(AVAILABLE) @map("coverage_state")
+  priority       Int                                        @default(0)
+  classification LocalityDataClassification                 @default(LEGACY)
+  boundary       Unsupported("geometry(MultiPolygon,4326)")
+  createdAt      DateTime                                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  city           City                                       @relation(fields: [cityCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  runners        RunnerProfile[]
 
-  @@index([status], map: "service_zones_status_idx")
+  @@index([cityCode, status], map: "service_zones_city_status_idx")
   @@map("service_zones")
 }
 
