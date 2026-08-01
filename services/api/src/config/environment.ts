@@ -4,6 +4,7 @@ export const environmentSchema = Joi.object({
   NODE_ENV: Joi.string()
     .valid('development', 'test', 'staging', 'production')
     .default('development'),
+  APP_ENV: Joi.string().valid('development', 'staging', 'production').optional(),
   PORT: Joi.number().port().default(3000),
   CORS_ALLOWED_ORIGINS: Joi.string().trim().optional(),
   LOG_LEVEL: Joi.string()
@@ -41,9 +42,15 @@ export const environmentSchema = Joi.object({
       message: 'Development authentication and tools are forbidden in production',
     });
   }
-  if (value.NODE_ENV !== 'development' && value.FIREBASE_AUTH_EMULATOR_HOST) {
+  if (
+    value.FIREBASE_AUTH_EMULATOR_HOST &&
+    (value.NODE_ENV === 'production' ||
+      value.APP_ENV !== 'development' ||
+      value.FIREBASE_PROJECT_ID !== 'mayo-market')
+  ) {
     return helpers.error('any.invalid', {
-      message: 'Firebase Authentication Emulator is development-only',
+      message:
+        'Firebase Authentication Emulator requires non-production NODE_ENV, APP_ENV=development, and FIREBASE_PROJECT_ID=mayo-market',
     });
   }
   const corsOrigins = value.CORS_ALLOWED_ORIGINS;

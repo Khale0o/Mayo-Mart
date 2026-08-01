@@ -102,3 +102,39 @@ describe('production CORS safety', () => {
     ).toBeUndefined();
   });
 });
+
+describe('Firebase Authentication Emulator safety', () => {
+  const explicitDevelopmentEmulator = {
+    NODE_ENV: 'development',
+    APP_ENV: 'development',
+    FIREBASE_PROJECT_ID: 'mayo-market',
+    FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+  };
+
+  it('allows the emulator only with every explicit development control', () => {
+    expect(environmentSchema.validate(explicitDevelopmentEmulator).error).toBeUndefined();
+    expect(
+      environmentSchema.validate({
+        ...explicitDevelopmentEmulator,
+        APP_ENV: undefined,
+      }).error,
+    ).toBeDefined();
+    expect(
+      environmentSchema.validate({
+        ...explicitDevelopmentEmulator,
+        FIREBASE_PROJECT_ID: 'another-project',
+      }).error,
+    ).toBeDefined();
+  });
+
+  it('rejects emulator configuration in production', () => {
+    expect(
+      environmentSchema.validate({
+        ...explicitDevelopmentEmulator,
+        NODE_ENV: 'production',
+        PAYMENT_PROVIDER: 'STRIPE',
+        CORS_ALLOWED_ORIGINS: 'https://customer.example',
+      }).error,
+    ).toBeDefined();
+  });
+});

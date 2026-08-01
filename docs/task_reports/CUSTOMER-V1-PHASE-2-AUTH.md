@@ -144,6 +144,27 @@ Register the SHA-1/SHA-256 from `signingReport` for the existing Customer Androi
 the Firebase Phone provider, configure approved test numbers/codes, refresh
 `google-services.json` only if Firebase Console requires it, and complete consent/privacy review.
 
+## Firebase Authentication Emulator token correction
+
+- Root cause: the local `.env` selected `AUTH_VERIFIER=DEV`, so the Nest dependency-injection
+  boundary routed `/v1/auth/sync` to `DevTokenVerifier`. Firebase Admin verification was never
+  reached even though the compiled API process had the Authentication Emulator host and
+  `mayo-market` project variables.
+- Explicit emulator mode now requires non-production `NODE_ENV`, `APP_ENV=development`, an
+  explicitly configured `FIREBASE_AUTH_EMULATOR_HOST`, and `FIREBASE_PROJECT_ID=mayo-market`.
+  In that mode the Firebase verifier takes precedence and calls Firebase Admin
+  `verifyIdToken()`. Outside that exact boundary, unsigned tokens remain rejected; production
+  cannot enable emulator mode.
+- Safe rejection diagnostics contain only the emulator-mode flag, configured project ID,
+  Firebase Admin error code, and rejection stage. Tokens, authorization headers, phone numbers,
+  and Firebase UIDs are never logged.
+- Real bounded verification built and started the actual compiled API through
+  `corepack pnpm --filter @city-runner/api start`, with the required emulator/project variables.
+  A real Authentication Emulator phone token produced `POST /v1/auth/sync` **200**; repeating the
+  request returned **200** and the same Customer ID. The API process was stopped afterward.
+- API formatting, lint, strict typecheck, all unit tests (**70/70**), production build, Prisma
+  validation, and `git diff --check` passed.
+
 ## Security review and limitations
 
 - No service account, OTP, Firebase ID token, refresh token, or real phone number is committed or
@@ -151,7 +172,8 @@ the Firebase Phone provider, configure approved test numbers/codes, refresh
 - No Firebase role, account status, UID, or phone is trusted from Customer input.
 - No Firestore, Functions, Hosting, Runner/Admin auth, marketplace, maps, payment, dispatch,
   tracking, or notification work was modified.
-- Firebase Authentication Emulator end-to-end and real Firebase Phone/device verification remain
-  pending; the external Firebase Console actions listed above are unchanged.
-- The next phase should begin only after the owner completes the Firebase Console/device-runtime
-  handoff and the focused API emulator/database test passes.
+- Firebase Authentication Emulator end-to-end verification is complete. Real Firebase
+  Phone/device verification remains pending; the external Firebase Console actions listed above
+  are unchanged.
+- The next phase should begin only after the owner completes the remaining Firebase
+  Console/real-device runtime handoff.
