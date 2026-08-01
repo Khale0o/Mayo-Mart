@@ -221,16 +221,16 @@ coordinates, instructions, or product notes.
 
 | Concern | Definition |
 | --- | --- |
-| Entry point | Order detail after `RUNNER_ASSIGNED` when production tracking capability is enabled. |
+| Entry point | Order detail after `RUNNER_ASSIGNED` after the mandatory later live-tracking implementation gate is complete. |
 | Main steps | Subscribe to authorized order channel; show last trusted Runner position, freshness, route context, and status; pause/resume by lifecycle; stop on terminal/reassignment. |
-| Backend dependency | `DEFERRED`: Runner GPS capture, consent, accuracy/freshness, Socket.IO authorization, location retention, map adapter, and bounded reconnect. `EXTERNAL`: map provider and real-device validation. |
+| Backend dependency | Later implementation gate: real Runner GPS capture; authorized Socket.IO tracking; accuracy, freshness, and bounded reconnect handling; privacy and retention controls; map adapter; and real-device runtime validation. `EXTERNAL`: map provider. |
 | Loading state | Status timeline remains useful while map/location initializes. |
 | Empty state | No fresh position shows **الموقع المباشر مش متاح دلوقتي** without fake pin/ETA. |
 | Error state | Permission/channel/map/reconnect failures retain status tracking and offer retry. |
 | Offline behavior | Freeze last point with stale timestamp; never animate inferred movement. |
 | Success state | Customer sees a fresh authorized Runner location until delivery, then subscription/data exposure ends. |
 | Analytics events | `live_tracking_opened(availability)`, `live_tracking_connection(state)`; never coordinates. |
-| Acceptance criteria | Not represented as V1 launch-ready until real device/browser inspection passes; only order owner reads; no location after assignment release; no fake ETA/routing. |
+| Acceptance criteria | Live Runner map tracking is not implemented in Phase 1 and is required before the Customer application can be declared production-ready. Production acceptance requires real Runner GPS, authorized Socket.IO tracking, freshness and reconnect handling, privacy and retention controls, real-device runtime testing, and tracking termination after delivery or assignment release. Only the order owner reads; no fake ETA/routing. |
 
 ## 16. Cancellation
 

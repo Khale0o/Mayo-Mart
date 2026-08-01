@@ -88,9 +88,9 @@ content; data is never silently merged.
   payment method.
 - Merchant-aware order timeline, history, cancellation eligibility, reorder, rating, and a
   structured support-request entry.
-- Status-level delivery tracking. Live Runner location is a future-enabled flow and is not a
-  V1 launch claim until Runner GPS, Socket.IO transport, consent, retention, and device testing
-  are complete.
+- Status-level delivery tracking. Live Runner map tracking is not implemented in Phase 1; it is
+  a mandatory later implementation gate before the Customer application can be declared
+  production-ready.
 - A clearly separated custom-errand journey.
 
 ## Explicitly deferred scope
@@ -101,7 +101,10 @@ content; data is never silently merged.
 - Customer–merchant or Customer–Runner chat.
 - Production card or wallet payments until a provider, credentials, signed webhooks, settlement,
   refund operations, and compliance are approved.
-- Live map tracking until real Runner GPS and real-time infrastructure are verified.
+- Live map tracking remains a later implementation gate, not an optional post-launch feature.
+  Production acceptance requires real Runner GPS, authorized Socket.IO tracking, freshness and
+  reconnect handling, privacy and retention controls, real-device runtime testing, and tracking
+  termination after delivery or assignment release.
 - Automated substitutions, receipt reconciliation, variable-weight final pricing, and
   controlled-item verification for pharmacy purchases.
 - Cash settlement automation, Runner earnings, merchant payouts, tax invoices, and accounting
@@ -183,6 +186,9 @@ refund controls. Production UI must not expose fake payment controls.
   summary.
 - Live coordinates are not displayed until a consented Runner location source and retention
   policy are operationally verified.
+- Before any production-ready declaration, live map tracking must use real Runner GPS and an
+  authorized Socket.IO channel with freshness/reconnect handling, privacy and retention controls,
+  real-device runtime testing, and termination after delivery or assignment release.
 - The two lifecycle contracts are defined in [ORDER-LIFECYCLE.md](./ORDER-LIFECYCLE.md).
 
 ## Support and ratings
@@ -235,7 +241,10 @@ Customer V1 is ready for production acceptance only when:
     stale authority.
 11. Rating and support requests are ownership-protected and available only at valid lifecycle
     points.
-12. Automated backend, authorization, client, and end-to-end tests pass; Arabic screens pass
+12. Live Runner map tracking is implemented and verified with real Runner GPS, authorized
+    Socket.IO tracking, freshness/reconnect handling, privacy and retention controls, real-device
+    runtime testing, and termination after delivery or assignment release.
+13. Automated backend, authorization, client, and end-to-end tests pass; Arabic screens pass
     manual device and accessibility review using real configured data.
 
 ## Capability classification

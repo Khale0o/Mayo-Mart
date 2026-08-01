@@ -181,16 +181,16 @@ changes documentation only.
 
 ## Recommended Phase 2 starting point
 
-Start with an owner decision workshop resolving launch locality data, verified merchant set,
-COD policy, cancellation/timeouts, pharmacy/supermarket restrictions, support operations, and
-live-tracking launch scope. Then produce a reviewed backend design for:
+Phase 2 is the **Customer Authentication Foundation**:
 
-1. additive `orderType` and compatibility migration;
-2. locality/address expansion;
-3. merchant/branch/catalog and single-branch cart;
-4. trusted marketplace price/place transaction and merchant state machine;
-5. COD payment substate and reconciliation boundary;
-6. security, ownership, idempotency, transition, and concurrency tests.
+1. Firebase Phone OTP;
+2. Firebase ID token verification through NestJS;
+3. Customer account synchronization with PostgreSQL;
+4. Customer profile completion;
+5. session restoration;
+6. logout;
+7. suspended/deleted account handling; and
+8. development, staging, and production separation.
 
-Do not begin UI implementation from this specification until those contracts and owner decisions
-are approved.
+Merchant schema, catalog, cart, and order-type migration are later phases. They must not replace
+the authentication foundation defined for Phase 2.
