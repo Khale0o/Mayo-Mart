@@ -1,0 +1,32 @@
+{
+  "name": "@mayo-market/functions",
+  "version": "0.0.0",
+  "private": true,
+  "main": "lib/src/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "node -e \"require('fs').rmSync('lib',{recursive:true,force:true})\"",
+    "lint": "eslint \"{src,test,scripts}/**/*.ts\"",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/**/*.test.ts",
+    "validate": "corepack pnpm lint && corepack pnpm typecheck && corepack pnpm test && corepack pnpm build",
+    "seed:emulator": "tsx scripts/seed-emulator.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.2.0",
+    "firebase-functions": "^7.3.2",
+    "geofire-common": "^6.0.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@city-runner/eslint-config": "workspace:*",
+    "@city-runner/tsconfig": "workspace:*",
+    "@types/node": "^24.13.3",
+    "eslint": "^9.39.5",
+    "tsx": "^4.23.1",
+    "typescript": "^5.9.3"
+  }
+}

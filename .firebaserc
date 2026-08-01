@@ -2,6 +2,20 @@
   "projects": {
     "default": "mayo-market"
   },
-  "targets": {},
+  "targets": {
+    "mayo-market": {
+      "hosting": {
+        "admin": [
+          "mayo-market"
+        ],
+        "customer": [
+          "mayo-market-customer"
+        ],
+        "runner": [
+          "mayo-market-runner"
+        ]
+      }
+    }
+  },
   "etags": {}
 }

@@ -1,5 +1,6 @@
 packages:
   - apps/admin_web
+  - functions
   - services/*
   - packages/api_contracts
   - packages/eslint_config

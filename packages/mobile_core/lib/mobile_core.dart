@@ -15,11 +15,47 @@ abstract final class CityRunnerApp {
 }
 
 abstract final class AppEnvironment {
+  static const name = String.fromEnvironment(
+    'MAYO_ENV',
+    defaultValue: 'production',
+  );
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://localhost:3000/v1',
   );
   static const developmentTools = bool.fromEnvironment('DEV_TOOLS_ENABLED');
+  static const _firebaseEmulatorsRequested = bool.fromEnvironment(
+    'FIREBASE_USE_EMULATORS',
+  );
+  static const _appCheckDebugRequested = bool.fromEnvironment(
+    'FIREBASE_APP_CHECK_DEBUG',
+  );
+  static const paymentSimulatorRequested = bool.fromEnvironment(
+    'FIREBASE_PAYMENT_SIMULATOR',
+  );
+  static const firebaseEmulatorHost = String.fromEnvironment(
+    'FIREBASE_EMULATOR_HOST',
+  );
+
+  static bool get isDevelopment => name == 'development';
+  static bool get useFirebaseEmulators =>
+      isDevelopment && _firebaseEmulatorsRequested;
+  static bool get useAppCheckDebug => isDevelopment && _appCheckDebugRequested;
+  static bool get paymentSimulatorEnabled =>
+      isDevelopment && paymentSimulatorRequested;
+
+  static void validateFirebaseSafety() {
+    if (name != 'development' && name != 'production') {
+      throw StateError('MAYO_ENV must be development or production');
+    }
+    if (!isDevelopment &&
+        (_firebaseEmulatorsRequested ||
+            _appCheckDebugRequested ||
+            paymentSimulatorRequested ||
+            developmentTools)) {
+      throw StateError('Development Firebase controls are forbidden in production');
+    }
+  }
 }
 
 class SessionStore {

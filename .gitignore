@@ -10,8 +10,19 @@ node_modules/
 dist/
 coverage/
 .next/
+out/
 *.tsbuildinfo
 services/api/src/generated/prisma/
+
+# Firebase local-only state
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+.firebase/
+functions/lib/
+functions/.secret.local
+**/.env.local
 
 # Flutter / Dart
 .dart_tool/
