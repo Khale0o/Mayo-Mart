@@ -1,0 +1,5 @@
+{
+  "project_info": {"project_number": "342759221748", "project_id": "mayo-market", "storage_bucket": "mayo-market.firebasestorage.app"},
+  "client": [{"client_info": {"mobilesdk_app_id": "1:342759221748:android:bdc27f9456d29cfc5171a1", "android_client_info": {"package_name": "com.cityrunner.customer_app"}}, "api_key": [{"current_key": "AIzaSyB0zLeoviG-xhVATRr8k1fuvCJ8Z21MzmI"}], "services": {"appinvite_service": {"other_platform_oauth_client": []}}}],
+  "configuration_version": "1"
+}

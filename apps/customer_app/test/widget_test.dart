@@ -21,8 +21,6 @@ class FakeCustomerGateway extends CustomerGateway {
       'longitude': 31.23,
     },
   ];
-  @override
-  Future<void> developmentLogin() async {}
 }
 
 class SessionStoreForTest extends SessionStore {}
@@ -31,36 +29,6 @@ void main() {
   setUp(
     () => SharedPreferences.setMockInitialValues({'onboarding_customer': true}),
   );
-
-  testWidgets('Arabic RTL splash reaches authenticated shell and home', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      CustomerApp(gateway: FakeCustomerGateway(), initiallyAuthenticated: true),
-    );
-    expect(find.text('مشاوير'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump();
-    expect(
-      Directionality.of(tester.element(find.text('الرئيسية'))),
-      TextDirection.rtl,
-    );
-    expect(find.text('خلص مشاويرك في طلب واحد'), findsOneWidget);
-    expect(find.text('اعمل طلب جديد'), findsOneWidget);
-  });
-
-  testWidgets('development login has one fixed customer action', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: cityRunnerTheme(),
-        home: DevLogin(enabled: true, onLogin: () async {}),
-      ),
-    );
-    expect(find.text('الدخول كعميل'), findsOneWidget);
-    expect(find.textContaining('مسؤول'), findsNothing);
-  });
 
   testWidgets(
     'order builder enforces three stops and supports remove/reorder',

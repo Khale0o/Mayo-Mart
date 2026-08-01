@@ -1,28 +1,58 @@
 import 'dart:async';
 
 import 'package:api_client/api_client.dart';
+import 'package:customer_app/firebase_options.dart';
+import 'package:customer_app/src/auth/customer_auth_controller.dart';
+import 'package:customer_app/src/auth/customer_environment.dart';
+import 'package:customer_app/src/auth/firebase_bootstrap.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:mobile_core/mobile_core.dart';
 import 'package:mobile_design_system/mobile_design_system.dart';
 
-void main() => runApp(const CustomerApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await CustomerFirebaseBootstrap.initialize(
+    DefaultFirebaseOptions.currentPlatform,
+  );
+  runApp(const CustomerApp());
+}
 
-class CustomerGateway {
-  CustomerGateway(this.session)
-    : api = ApiClient(
-        baseUrl: AppEnvironment.apiBaseUrl,
-        readToken: session.read,
-        onSessionExpired: session.clear,
-      );
+class CustomerGateway implements CustomerAuthApi {
+  CustomerGateway(
+    this.session, {
+    TokenReader? readToken,
+    TokenRefresher? refreshToken,
+    SessionExpired? onSessionExpired,
+  }) : api = ApiClient(
+         baseUrl: CustomerEnvironment.apiBaseUrl,
+         readToken: readToken ?? (() async => null),
+         refreshToken: refreshToken,
+         onSessionExpired: onSessionExpired,
+       );
   final SessionStore session;
   final ApiClient api;
-  Future<void> developmentLogin() async {
-    final result =
-        await api.post('/dev/session', {'persona': 'CUSTOMER'})
-            as Map<String, dynamic>;
-    await session.write(result['token'] as String);
+
+  @override
+  Future<Map<String, dynamic>> synchronize(String idToken) async =>
+      await _withToken(idToken).post('/auth/sync', {}) as Map<String, dynamic>;
+
+  @override
+  Future<Map<String, dynamic>?> profileForToken(String idToken) async {
+    try {
+      return await _withToken(idToken).get('/customer/profile')
+          as Map<String, dynamic>;
+    } on ApiFailure catch (error) {
+      if (error.status == 404) return null;
+      rethrow;
+    }
   }
+
+  ApiClient _withToken(String token) => ApiClient(
+    baseUrl: CustomerEnvironment.apiBaseUrl,
+    readToken: () async => token,
+  );
 
   Future<Map<String, dynamic>> me() async =>
       await api.get('/auth/me') as Map<String, dynamic>;
@@ -75,42 +105,53 @@ class CustomerGateway {
 }
 
 class CustomerApp extends StatefulWidget {
-  const CustomerApp({super.key, this.gateway, this.initiallyAuthenticated});
+  const CustomerApp({super.key, this.gateway, this.authController});
   final CustomerGateway? gateway;
-  final bool? initiallyAuthenticated;
+  final CustomerAuthController? authController;
   @override
   State<CustomerApp> createState() => _CustomerAppState();
 }
 
 class _CustomerAppState extends State<CustomerApp> {
-  late final CustomerGateway gateway =
-      widget.gateway ?? CustomerGateway(SessionStore());
-  bool? authenticated;
-  bool splash = true;
-  bool? onboarded;
+  late final CustomerGateway gateway;
+  late final CustomerAuthController auth;
+  CustomerAuthState state = CustomerAuthState.bootstrapping;
+  StreamSubscription<CustomerAuthState>? subscription;
   @override
   void initState() {
     super.initState();
-    authenticated = widget.initiallyAuthenticated;
-    _restore();
+    late final CustomerAuthController controller;
+    gateway =
+        widget.gateway ??
+        CustomerGateway(
+      SessionStore(),
+      readToken: () => controller.freshIdToken(),
+      refreshToken: () => controller.freshIdToken(forceRefresh: true),
+      onSessionExpired: () => controller.signOut(),
+        );
+    controller =
+        widget.authController ??
+        CustomerAuthController(
+          firebaseAuth: FirebaseAuth.instance,
+          api: gateway,
+        );
+    auth = controller;
+    subscription = auth.states.listen((value) {
+      if (mounted) setState(() => state = value);
+    });
+    auth.restore();
   }
 
-  Future<void> _restore() async {
-    final token = await gateway.session.read();
-    final completed = await gateway.session.hasCompletedOnboarding('customer');
-    await Future<void>.delayed(const Duration(milliseconds: 450));
-    if (mounted) {
-      setState(() {
-        authenticated ??= token != null;
-        onboarded = completed;
-        splash = false;
-      });
-    }
+  @override
+  void dispose() {
+    subscription?.cancel();
+    auth.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: CityRunnerApp.customerName,
+    title: 'مايو ماركت',
     debugShowCheckedModeBanner: false,
     locale: const Locale('ar', 'EG'),
     supportedLocales: const [Locale('ar', 'EG')],
@@ -120,62 +161,227 @@ class _CustomerAppState extends State<CustomerApp> {
       GlobalCupertinoLocalizations.delegate,
     ],
     theme: cityRunnerTheme(),
-    home: splash
-        ? const BrandedSplash(subtitle: 'كل مشاويرك في طلب واحد')
-        : onboarded == false
-        ? OnboardingFlow(
-            items: const [
-              OnboardingItem(
-                icon: Icons.route,
-                title: 'مشاوير أكتر، طلب واحد',
-                message: 'ضيف من مشوار لثلاثة وخلي مندوب واحد يخلصهم بالترتيب.',
-              ),
-              OnboardingItem(
-                icon: Icons.receipt_long_outlined,
-                title: 'التكلفة واضحة',
-                message:
-                    'راجع تكلفة الخدمة ومبلغ المشتريات المتوقع قبل ما تأكد.',
-              ),
-              OnboardingItem(
-                icon: Icons.location_searching,
-                title: 'تابع حالة طلبك',
-                message:
-                    'اعرف إمتى تم الدفع وإمتى المندوب اتسند من غير خطوات معقدة.',
-              ),
-            ],
-            onComplete: () async {
-              await gateway.session.completeOnboarding('customer');
-              if (mounted) setState(() => onboarded = true);
-            },
-          )
-        : authenticated == null
-        ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-        : authenticated!
-        ? CustomerShell(
-            gateway: gateway,
-            onLogout: () => setState(() => authenticated = false),
-          )
-        : DevLogin(
-            enabled: AppEnvironment.developmentTools,
-            onLogin: () async {
-              await gateway.developmentLogin();
-              if (mounted) setState(() => authenticated = true);
-            },
+    home: _home(),
+  );
+  Widget _home() {
+    switch (state) {
+      case CustomerAuthState.bootstrapping:
+      case CustomerAuthState.syncingAccount:
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      case CustomerAuthState.authenticated:
+        return CustomerShell(gateway: gateway, onLogout: auth.signOut);
+      case CustomerAuthState.profileIncomplete:
+        return CustomerProfileCompletion(gateway: gateway, auth: auth);
+      case CustomerAuthState.suspended:
+        return const AccountUnavailable(message: 'الحساب موقوف');
+      case CustomerAuthState.deleted:
+        return const AccountUnavailable(message: 'الحساب غير متاح');
+      default:
+        return CustomerPhoneAuth(auth: auth);
+    }
+  }
+}
+
+class CustomerPhoneAuth extends StatefulWidget {
+  const CustomerPhoneAuth({required this.auth, super.key});
+  final CustomerAuthController auth;
+
+  @override
+  State<CustomerPhoneAuth> createState() => _CustomerPhoneAuthState();
+}
+
+class _CustomerPhoneAuthState extends State<CustomerPhoneAuth> {
+  final phone = TextEditingController();
+  final code = TextEditingController();
+  bool sent = false;
+
+  @override
+  void dispose() {
+    phone.dispose();
+    code.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            24,
+            24,
+            MediaQuery.viewInsetsOf(context).bottom + 24,
           ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.local_mall_outlined,
+                          size: 52,
+                          color: AppColors.accent,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'أهلاً بيك في مايو ماركت',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          sent
+                              ? 'اكتب الكود اللي وصلك في رسالة'
+                              : 'سجل برقم موبايلك المصري',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 24),
+                        if (!sent)
+                          TextField(
+                            controller: phone,
+                            keyboardType: TextInputType.phone,
+                            textDirection: TextDirection.ltr,
+                            autofillHints: const [
+                              AutofillHints.telephoneNumber,
+                            ],
+                            decoration: const InputDecoration(
+                              labelText: 'رقم الموبايل',
+                              hintText: '0100 123 4567',
+                            ),
+                          )
+                        else
+                          TextField(
+                            controller: code,
+                            keyboardType: TextInputType.number,
+                            textDirection: TextDirection.ltr,
+                            maxLength: 6,
+                            autofillHints: const [AutofillHints.oneTimeCode],
+                            decoration: const InputDecoration(
+                              labelText: 'كود التأكيد',
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+                        StreamBuilder<CustomerAuthState>(
+                          stream: widget.auth.states,
+                          initialData: widget.auth.state,
+                          builder: (context, snapshot) {
+                            final state = snapshot.data!;
+                            final loading =
+                                state == CustomerAuthState.sendingCode ||
+                                state == CustomerAuthState.verifyingCode;
+                            return Column(
+                              children: [
+                                FilledButton(
+                                  onPressed: loading
+                                      ? null
+                                      : () async {
+                                          final messenger =
+                                              ScaffoldMessenger.of(context);
+                                          try {
+                                            if (sent) {
+                                              await widget.auth.verifyCode(
+                                                code.text,
+                                              );
+                                            } else {
+                                              await widget.auth.sendCode(
+                                                phone.text,
+                                              );
+                                              if (widget.auth.state ==
+                                                      CustomerAuthState
+                                                          .codeSent &&
+                                                  mounted) {
+                                                setState(() => sent = true);
+                                              }
+                                            }
+                                          } on FormatException {
+                                            if (mounted) {
+                                              messenger.showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'رقم الموبايل غير صحيح',
+                                                  ),
+                                                ),
+                                              );
+                                            }
+                                          }
+                                        },
+                                  child: Text(
+                                    loading
+                                        ? 'جاري التحقق...'
+                                        : sent
+                                        ? 'تأكيد الكود'
+                                        : 'إرسال الكود',
+                                  ),
+                                ),
+                                if (sent)
+                                  TextButton(
+                                    onPressed: loading || !widget.auth.canResend
+                                        ? null
+                                        : () => widget.auth.sendCode(
+                                            phone.text,
+                                            forceResend: true,
+                                          ),
+                                    child: const Text('إعادة إرسال الكود'),
+                                  ),
+                                if (state == CustomerAuthState.recoverableError)
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 12),
+                                    child: Text(
+                                      'حصلت مشكلة في إعداد تسجيل الدخول. جرب تاني.',
+                                      style: TextStyle(color: AppColors.error),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                        if (sent)
+                          TextButton(
+                            onPressed: () => setState(() => sent = false),
+                            child: const Text('غيّر رقم الموبايل'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 }
 
-class DevLogin extends StatefulWidget {
-  const DevLogin({required this.enabled, required this.onLogin, super.key});
-  final bool enabled;
-  final Future<void> Function() onLogin;
+class CustomerProfileCompletion extends StatefulWidget {
+  const CustomerProfileCompletion({
+    required this.gateway,
+    required this.auth,
+    super.key,
+  });
+  final CustomerGateway gateway;
+  final CustomerAuthController auth;
   @override
-  State<DevLogin> createState() => _DevLoginState();
+  State<CustomerProfileCompletion> createState() =>
+      _CustomerProfileCompletionState();
 }
 
-class _DevLoginState extends State<DevLogin> {
-  bool loading = false;
-  String? error;
+class _CustomerProfileCompletionState extends State<CustomerProfileCompletion> {
+  final name = TextEditingController();
+  bool saving = false;
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
@@ -184,62 +390,56 @@ class _DevLoginState extends State<DevLogin> {
           constraints: const BoxConstraints(maxWidth: 420),
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.route, size: 48, color: AppColors.accent),
-                    const SizedBox(height: 16),
-                    Text(
-                      'خلص مشاويرك في طلب واحد',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'ضيف لحد 3 مشاوير وخلي مندوب واحد يخلصهم بالترتيب',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    if (widget.enabled)
-                      FilledButton(
-                        onPressed: loading
-                            ? null
-                            : () async {
-                                setState(() {
-                                  loading = true;
-                                  error = null;
-                                });
-                                try {
-                                  await widget.onLogin();
-                                } catch (e) {
-                                  setState(() => error = arabicError(e));
-                                }
-                                if (mounted) setState(() => loading = false);
-                              },
-                        child: Text(
-                          loading ? 'جاري الدخول...' : 'الدخول كعميل',
-                        ),
-                      )
-                    else
-                      const Text(
-                        'سجل الدخول برقم الموبايل من نسخة الإنتاج',
-                        textAlign: TextAlign.center,
-                      ),
-                    if (error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          error!,
-                          style: const TextStyle(color: AppColors.error),
-                        ),
-                      ),
-                  ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'كمل بياناتك',
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
-              ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: name,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: 'الاسم بالكامل'),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          if (name.text.trim().length < 2) return;
+                          setState(() => saving = true);
+                          try {
+                            await widget.gateway.saveProfile(name.text.trim());
+                            await widget.auth.synchronizeCurrentUser();
+                          } finally {
+                            if (mounted) setState(() => saving = false);
+                          }
+                        },
+                  child: Text(saving ? 'جاري الحفظ...' : 'حفظ والمتابعة'),
+                ),
+              ],
             ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class AccountUnavailable extends StatelessWidget {
+  const AccountUnavailable({required this.message, super.key});
+  final String message;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            message,
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
         ),
       ),
@@ -254,7 +454,7 @@ class CustomerShell extends StatefulWidget {
     super.key,
   });
   final CustomerGateway gateway;
-  final VoidCallback onLogout;
+  final Future<void> Function() onLogout;
   @override
   State<CustomerShell> createState() => _CustomerShellState();
 }
@@ -1316,7 +1516,7 @@ class _OrderDetailsState extends State<OrderDetails> {
 class ProfilePage extends StatefulWidget {
   const ProfilePage({required this.gateway, required this.onLogout, super.key});
   final CustomerGateway gateway;
-  final VoidCallback onLogout;
+  final Future<void> Function() onLogout;
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
@@ -1401,8 +1601,7 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 20),
             OutlinedButton(
               onPressed: () async {
-                await widget.gateway.session.clear();
-                widget.onLogout();
+                await widget.onLogout();
               },
               child: const Text('تسجيل الخروج'),
             ),
