@@ -24,14 +24,77 @@ abstract interface class CustomerAuthApi {
   Future<Map<String, dynamic>?> profileForToken(String idToken);
 }
 
+abstract interface class CustomerFirebaseUser {
+  Future<String?> getIdToken([bool forceRefresh = false]);
+}
+
+abstract interface class CustomerFirebaseAuth {
+  CustomerFirebaseUser? get currentUser;
+  Future<void> verifyPhoneNumber({
+    required String phoneNumber,
+    int? forceResendingToken,
+    required void Function(PhoneAuthCredential credential)
+    verificationCompleted,
+    required void Function(FirebaseAuthException error) verificationFailed,
+    required void Function(String verificationId, int? resendToken) codeSent,
+    required void Function(String verificationId) codeAutoRetrievalTimeout,
+  });
+  Future<void> signInWithCredential(PhoneAuthCredential credential);
+  Future<void> signOut();
+}
+
+class FirebaseCustomerAuth implements CustomerFirebaseAuth {
+  FirebaseCustomerAuth(this._auth);
+  final FirebaseAuth _auth;
+
+  @override
+  CustomerFirebaseUser? get currentUser => _auth.currentUser == null
+      ? null
+      : FirebaseCustomerUser(_auth.currentUser!);
+
+  @override
+  Future<void> signInWithCredential(PhoneAuthCredential credential) async {
+    await _auth.signInWithCredential(credential);
+  }
+
+  @override
+  Future<void> signOut() => _auth.signOut();
+
+  @override
+  Future<void> verifyPhoneNumber({
+    required String phoneNumber,
+    int? forceResendingToken,
+    required void Function(PhoneAuthCredential credential)
+    verificationCompleted,
+    required void Function(FirebaseAuthException error) verificationFailed,
+    required void Function(String verificationId, int? resendToken) codeSent,
+    required void Function(String verificationId) codeAutoRetrievalTimeout,
+  }) => _auth.verifyPhoneNumber(
+    phoneNumber: phoneNumber,
+    forceResendingToken: forceResendingToken,
+    verificationCompleted: verificationCompleted,
+    verificationFailed: verificationFailed,
+    codeSent: codeSent,
+    codeAutoRetrievalTimeout: codeAutoRetrievalTimeout,
+  );
+}
+
+class FirebaseCustomerUser implements CustomerFirebaseUser {
+  FirebaseCustomerUser(this._user);
+  final User _user;
+  @override
+  Future<String?> getIdToken([bool forceRefresh = false]) =>
+      _user.getIdToken(forceRefresh);
+}
+
 class CustomerAuthController {
   CustomerAuthController({
-    required FirebaseAuth firebaseAuth,
+    required CustomerFirebaseAuth firebaseAuth,
     required CustomerAuthApi api,
   }) : _firebaseAuth = firebaseAuth,
        _api = api;
 
-  final FirebaseAuth _firebaseAuth;
+  final CustomerFirebaseAuth _firebaseAuth;
   final CustomerAuthApi _api;
   final StreamController<CustomerAuthState> _states =
       StreamController<CustomerAuthState>.broadcast();
@@ -39,6 +102,7 @@ class CustomerAuthController {
   String? _verificationId;
   int? _resendToken;
   bool _busy = false;
+  bool _signingOut = false;
 
   CustomerAuthState get state => _state;
   Stream<CustomerAuthState> get states => _states.stream;
@@ -138,10 +202,16 @@ class CustomerAuthController {
       _firebaseAuth.currentUser?.getIdToken(forceRefresh);
 
   Future<void> signOut() async {
+    if (_signingOut) return;
+    _signingOut = true;
     _verificationId = null;
     _resendToken = null;
-    await _firebaseAuth.signOut();
-    _set(CustomerAuthState.signedOut);
+    try {
+      await _firebaseAuth.signOut();
+      _set(CustomerAuthState.signedOut);
+    } finally {
+      _signingOut = false;
+    }
   }
 
   void _set(CustomerAuthState value) {

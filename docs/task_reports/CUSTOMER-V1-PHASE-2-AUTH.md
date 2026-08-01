@@ -75,6 +75,20 @@
 - Existing Customer widget suite — PASS, 2/2 tests; focused phone-normalization tests — PASS,
   2/2.
 
+## Corrective automated coverage and compatibility validation
+
+- Customer Flutter tests — PASS, **14/14**. The added deterministic fake-based controller tests
+  cover send-code and duplicate-send protection, code-sent/verify transitions, resend-token
+  protection, invalid OTP safe-state handling, raw-error non-disclosure, Firebase-current-user
+  restoration, profile-incomplete/authenticated/suspended/deleted routing, logout, 401 expiry,
+  and duplicate verify/logout actions.
+- `packages/api_client` — formatting check PASS, `flutter analyze` PASS, `flutter test` PASS
+  (1/1). The token refresher is opt-in; without a refresher, Runner retains its existing token
+  reader and no retry/session behavior changes.
+- `apps/runner_app` — `flutter pub get` PASS, `flutter analyze` PASS, `flutter test` PASS
+  (5/5). No Runner source, configuration, or authentication behavior changed.
+- Customer formatting check PASS and `flutter analyze` PASS.
+
 ## Manual runtime handoff
 
 Authentication Emulator (after Docker/Firebase Emulator are available):

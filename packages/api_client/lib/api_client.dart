@@ -36,7 +36,8 @@ class ApiClient {
     Object? body,
     Map<String, String>? headers,
   ]) => _send('POST', path, body, headers);
-  Future<Object?> put(String path, [Object? body]) => _send('PUT', path, body, null);
+  Future<Object?> put(String path, [Object? body]) =>
+      _send('PUT', path, body, null);
   Future<Object?> patch(String path, [Object? body]) =>
       _send('PATCH', path, body, null);
 
@@ -44,8 +45,7 @@ class ApiClient {
     String method,
     String path,
     Object? body,
-    Map<String, String>? extraHeaders,
-    {
+    Map<String, String>? extraHeaders, {
     String? tokenOverride,
     bool retriedAfterUnauthorized = false,
   }) async {

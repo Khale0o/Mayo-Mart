@@ -124,15 +124,15 @@ class _CustomerAppState extends State<CustomerApp> {
     gateway =
         widget.gateway ??
         CustomerGateway(
-      SessionStore(),
-      readToken: () => controller.freshIdToken(),
-      refreshToken: () => controller.freshIdToken(forceRefresh: true),
-      onSessionExpired: () => controller.signOut(),
+          SessionStore(),
+          readToken: () => controller.freshIdToken(),
+          refreshToken: () => controller.freshIdToken(forceRefresh: true),
+          onSessionExpired: () => controller.signOut(),
         );
     controller =
         widget.authController ??
         CustomerAuthController(
-          firebaseAuth: FirebaseAuth.instance,
+          firebaseAuth: FirebaseCustomerAuth(FirebaseAuth.instance),
           api: gateway,
         );
     auth = controller;
