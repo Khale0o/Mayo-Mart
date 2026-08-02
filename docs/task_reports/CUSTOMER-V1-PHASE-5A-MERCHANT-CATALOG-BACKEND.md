@@ -206,27 +206,30 @@ Status: `VERIFIED_AUTOMATED_PASS`
 - strict application and test TypeScript checks: pass.
 - Prisma format/generate/validate: pass with Prisma 7.9.1.
 - Existing development database: all nine migrations applied; subsequent deploy reports no
-  pending migration.
+  pending migration. The complete database integration/regression run passed **8 suites and
+  119 tests** against its retained historical fixtures.
 - Clean temporary database: all nine migrations applied from empty, including PostGIS and
-  Phase 5A; temporary database removed afterward.
+  Phase 5A. With the established development pricing fixture installed, the complete database
+  integration/regression run passed **8 suites and 119 tests**. The temporary database was
+  removed afterward.
 - API unit tests: 18 suites, **92 tests passed**. Phase 5A contributes 18 deterministic unit
   tests for normalization, visibility isolation, opening hours, exceptions, overnight behavior,
   and Cairo time-zone behavior.
-- Database integration/regression tests on the clean migrated database with the established
-  development pricing fixture: 8 suites, **119 tests passed**. Phase 5A contributes 13 merchant/
-  catalog API and constraint tests. Authentication, Customer Address, custom-order/pricing,
-  payments/ledger, dispatch, Runner onboarding, delivery execution, and database foundation
-  suites all pass unchanged.
-- Targeted Phase 5A integration test on the existing development database: **13 tests passed**.
+- Database integration/regression tests: **8 suites and 119 tests passed on each database**.
+  Phase 5A contributes 13 merchant/catalog API and constraint tests. Authentication, Customer
+  Address, custom-order/pricing, payments/ledger, dispatch, Runner onboarding, delivery
+  execution, and database foundation suites all pass without exclusions.
 - Idempotent catalog seed: two consecutive runs passed.
 - Production API build: pass.
 - `git diff --check`: pass.
 
-The long-lived development database contains historical ledger fixtures, so one legacy payment
-test that intentionally queries the first unscoped payment journal is data-order dependent there.
-The unchanged compatibility suite passes completely on the clean migrated database, while the
-existing development database itself migrated successfully without deleting or reinterpreting
-data.
+The legacy capture-ledger regression now retains the payment intent created by that test and
+resolves its journal through the exact unique `(sourceType, sourceReference)` identifier. It no
+longer depends on row order or historical fixtures, and production payment behavior is unchanged.
+The clean-database gate also exposed a pre-existing adapter-wrapped PostgreSQL deadlock during
+simultaneous dispatch-offer acceptance. Conflict recognition now maps the specific `40P01`
+deadlock, like the already handled serialization conflicts, to the endpoint's established HTTP
+409 result; the existing simultaneous-acceptance regression passes.
 
 ### Runtime and external status
 

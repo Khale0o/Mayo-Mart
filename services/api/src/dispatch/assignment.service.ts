@@ -219,15 +219,25 @@ export class AssignmentService {
   private isConflict(error: unknown): boolean {
     if (error instanceof ConflictException) return false;
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      return ['P2002', 'P2034'].includes(error.code);
+      if (['P2002', 'P2034'].includes(error.code)) return true;
+      if (error.code === 'P2039' && this.isDatabaseConflict(error.meta)) return true;
     }
-    if (!error || typeof error !== 'object' || !('cause' in error)) return false;
+    return this.isDatabaseConflict(error);
+  }
+
+  private isDatabaseConflict(error: unknown): boolean {
+    if (!error || typeof error !== 'object') return false;
+    if ('driverAdapterError' in error && this.isDatabaseConflict(error.driverAdapterError)) {
+      return true;
+    }
+    if (!('cause' in error)) return false;
     const cause = error.cause;
     return Boolean(
       cause &&
       typeof cause === 'object' &&
-      (('originalCode' in cause && cause.originalCode === '40001') ||
-        ('kind' in cause && cause.kind === 'TransactionWriteConflict')),
+      (('originalCode' in cause && ['40001', '40P01'].includes(String(cause.originalCode))) ||
+        ('kind' in cause && cause.kind === 'TransactionWriteConflict') ||
+        this.isDatabaseConflict(cause)),
     );
   }
 }

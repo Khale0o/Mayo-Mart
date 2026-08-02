@@ -374,7 +374,8 @@ describe('Phase 3A payments and ledger', () => {
   it('processes verified success once and creates one balanced capture journal', async () => {
     const customer = await createUser();
     const { order, quote } = await readyOrder(customer);
-    await createPayment(customer, order.id).expect(201);
+    const createdPayment = await createPayment(customer, order.id).expect(201);
+    const payment = body<PaymentBody>(createdPayment);
     const eventId = randomUUID();
     const duplicateResults = await Promise.all([
       simulate(customer, order.id, 'SUCCESS', eventId),
@@ -399,8 +400,13 @@ describe('Phase 3A payments and ledger', () => {
     expect(outbox).toHaveLength(1);
     expect(outbox[0]?.payload).toEqual({ orderId: order.id });
     expect(JSON.stringify(outbox[0]?.payload)).not.toMatch(/payment|phone|token|latitude/i);
-    const journal = await prisma.ledgerJournal.findFirstOrThrow({
-      where: { sourceType: 'PaymentIntent' },
+    const journal = await prisma.ledgerJournal.findUniqueOrThrow({
+      where: {
+        sourceType_sourceReference: {
+          sourceType: 'PaymentIntent',
+          sourceReference: payment.id,
+        },
+      },
       include: { postings: { include: { account: true } } },
     });
     expect(journal.postings).toHaveLength(2);
