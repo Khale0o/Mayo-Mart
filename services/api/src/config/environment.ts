@@ -5,6 +5,7 @@ export const environmentSchema = Joi.object({
     .valid('development', 'test', 'staging', 'production')
     .default('development'),
   APP_ENV: Joi.string().valid('development', 'staging', 'production').optional(),
+  CATALOG_DEMO_DATA_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   PORT: Joi.number().port().default(3000),
   CORS_ALLOWED_ORIGINS: Joi.string().trim().optional(),
   LOG_LEVEL: Joi.string()
@@ -36,10 +37,18 @@ export const environmentSchema = Joi.object({
 }).custom((value: Record<string, unknown>, helpers) => {
   if (
     value.NODE_ENV === 'production' &&
-    (value.AUTH_VERIFIER === 'DEV' || value.DEV_TOOLS_ENABLED === true)
+    (value.AUTH_VERIFIER === 'DEV' ||
+      value.DEV_TOOLS_ENABLED === true ||
+      value.CATALOG_DEMO_DATA_ENABLED === true)
   ) {
     return helpers.error('any.invalid', {
-      message: 'Development authentication and tools are forbidden in production',
+      message:
+        'Development authentication, tools, and demo catalog reads are forbidden in production',
+    });
+  }
+  if (value.CATALOG_DEMO_DATA_ENABLED === true && value.APP_ENV !== 'development') {
+    return helpers.error('any.invalid', {
+      message: 'Demo catalog reads require APP_ENV=development',
     });
   }
   if (

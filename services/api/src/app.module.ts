@@ -16,6 +16,7 @@ import { OutboxModule } from './outbox/outbox.module';
 import { OperationsModule } from './operations/operations.module';
 import { DispatchModule } from './dispatch/dispatch.module';
 import { LocationsModule } from './locations/locations.module';
+import { CatalogModule } from './catalog/catalog.module';
 
 @Module({
   imports: [
@@ -32,6 +33,13 @@ import { LocationsModule } from './locations/locations.module';
         pinoHttp: {
           level: config.get<string>('LOG_LEVEL', 'info'),
           redact: ['req.headers.authorization', 'req.headers.cookie'],
+          serializers: {
+            req: (request: { method?: string; url?: string; id?: string }): object => ({
+              id: request.id,
+              method: request.method,
+              url: request.url?.split('?')[0],
+            }),
+          },
         },
       }),
     }),
@@ -43,6 +51,7 @@ import { LocationsModule } from './locations/locations.module';
     CustomersModule,
     LocationsModule,
     AddressesModule,
+    CatalogModule,
     RunnersModule,
     PricingModule,
     OrdersModule,

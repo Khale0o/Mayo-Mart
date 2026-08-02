@@ -323,6 +323,71 @@ enum AssignmentStatus {
   @@map("assignment_status")
 }
 
+enum MerchantVerificationClassification {
+  DEMO
+  RESEARCH_REFERENCE
+  VERIFIED
+  STALE_REVIEW_REQUIRED
+
+  @@map("merchant_verification_classification")
+}
+
+enum MerchantState {
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+
+  @@map("merchant_state")
+}
+
+enum BranchAvailabilityState {
+  OPEN
+  CLOSED
+  BUSY
+  TEMPORARILY_UNAVAILABLE
+  INACTIVE
+
+  @@map("branch_availability_state")
+}
+
+enum OrderChannel {
+  DELIVERY
+  PICKUP
+
+  @@map("order_channel")
+}
+
+enum ProductState {
+  ACTIVE
+  INACTIVE
+
+  @@map("product_state")
+}
+
+enum ListingState {
+  AVAILABLE
+  SOLD_OUT
+  HIDDEN
+  INACTIVE
+
+  @@map("listing_state")
+}
+
+enum OptionSelectionType {
+  SINGLE
+  MULTIPLE
+
+  @@map("option_selection_type")
+}
+
+enum OptionAvailability {
+  AVAILABLE
+  SOLD_OUT
+  INACTIVE
+
+  @@map("option_availability")
+}
+
 model User {
   id                     String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   phone                  String               @unique(map: "users_phone_key") @db.VarChar(16)
@@ -459,47 +524,50 @@ model Address {
 }
 
 model City {
-  code           String                     @id @db.VarChar(40)
-  nameAr         String                     @map("name_ar") @db.VarChar(120)
-  status         LocalityStatus             @default(ACTIVE)
-  classification LocalityDataClassification @default(VERIFIED)
-  createdAt      DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  phases         Phase[]
-  addresses      Address[]
-  serviceZones   ServiceZone[]
+  code             String                     @id @db.VarChar(40)
+  nameAr           String                     @map("name_ar") @db.VarChar(120)
+  status           LocalityStatus             @default(ACTIVE)
+  classification   LocalityDataClassification @default(VERIFIED)
+  createdAt        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  phases           Phase[]
+  addresses        Address[]
+  serviceZones     ServiceZone[]
+  merchantBranches MerchantBranch[]
 
   @@map("cities")
 }
 
 model Phase {
-  code           String                     @id @db.VarChar(40)
-  cityCode       String                     @map("city_code") @db.VarChar(40)
-  nameAr         String                     @map("name_ar") @db.VarChar(120)
-  aliases        String[]                   @default([])
-  status         LocalityStatus             @default(ACTIVE)
-  classification LocalityDataClassification @default(VERIFIED)
-  createdAt      DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  city           City                       @relation(fields: [cityCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
-  neighborhoods  Neighborhood[]
-  addresses      Address[]
+  code             String                     @id @db.VarChar(40)
+  cityCode         String                     @map("city_code") @db.VarChar(40)
+  nameAr           String                     @map("name_ar") @db.VarChar(120)
+  aliases          String[]                   @default([])
+  status           LocalityStatus             @default(ACTIVE)
+  classification   LocalityDataClassification @default(VERIFIED)
+  createdAt        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  city             City                       @relation(fields: [cityCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  neighborhoods    Neighborhood[]
+  addresses        Address[]
+  merchantBranches MerchantBranch[]
 
   @@index([cityCode, status], map: "phases_city_status_idx")
   @@map("phases")
 }
 
 model Neighborhood {
-  code           String                     @id @db.VarChar(40)
-  phaseCode      String                     @map("phase_code") @db.VarChar(40)
-  nameAr         String                     @map("name_ar") @db.VarChar(120)
-  aliases        String[]                   @default([])
-  status         LocalityStatus             @default(ACTIVE)
-  classification LocalityDataClassification @default(VERIFIED)
-  createdAt      DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
-  phase          Phase                      @relation(fields: [phaseCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
-  addresses      Address[]
+  code             String                     @id @db.VarChar(40)
+  phaseCode        String                     @map("phase_code") @db.VarChar(40)
+  nameAr           String                     @map("name_ar") @db.VarChar(120)
+  aliases          String[]                   @default([])
+  status           LocalityStatus             @default(ACTIVE)
+  classification   LocalityDataClassification @default(VERIFIED)
+  createdAt        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  phase            Phase                      @relation(fields: [phaseCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  addresses        Address[]
+  merchantBranches MerchantBranch[]
 
   @@index([phaseCode, status], map: "neighborhoods_phase_status_idx")
   @@map("neighborhoods")
@@ -910,7 +978,7 @@ model StopStatusHistory {
 model ServiceZone {
   id             String                                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   code           String?                                    @unique(map: "service_zones_code_key") @db.VarChar(80)
-  cityCode       String                                     @map("city_code") @db.VarChar(40)
+  cityCode       String                                     @default("MAYO_15") @map("city_code") @db.VarChar(40)
   name           String                                     @unique(map: "service_zones_name_key") @db.VarChar(120)
   status         ServiceZoneStatus                          @default(ACTIVE)
   coverageState  CoverageState                              @default(AVAILABLE) @map("coverage_state")
@@ -921,9 +989,283 @@ model ServiceZone {
   updatedAt      DateTime                                   @updatedAt @map("updated_at") @db.Timestamptz(3)
   city           City                                       @relation(fields: [cityCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
   runners        RunnerProfile[]
+  branchCoverage BranchServiceZone[]
 
   @@index([cityCode, status], map: "service_zones_city_status_idx")
   @@map("service_zones")
+}
+
+model Category {
+  id               String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code             String                      @unique(map: "categories_code_key") @db.VarChar(50)
+  nameAr           String                      @map("name_ar") @db.VarChar(120)
+  nameEn           String?                     @map("name_en") @db.VarChar(120)
+  normalizedSearch String                      @map("normalized_search") @db.VarChar(240)
+  searchAliases    String[]                    @default([]) @map("search_aliases")
+  parentId         String?                     @map("parent_id") @db.Uuid
+  sortPosition     Int                         @default(0) @map("sort_position")
+  isActive         Boolean                     @default(true) @map("is_active")
+  iconMediaRef     String?                     @map("icon_media_ref") @db.VarChar(240)
+  createdAt        DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  parent           Category?                   @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children         Category[]                  @relation("CategoryTree")
+  primaryMerchants Merchant[]                  @relation("MerchantPrimaryCategory")
+  discoveryLinks   MerchantDiscoveryCategory[]
+  products         Product[]
+
+  @@index([isActive, sortPosition, code], map: "categories_customer_order_idx")
+  @@index([parentId], map: "categories_parent_id_idx")
+  @@map("categories")
+}
+
+model Merchant {
+  id                         String                             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nameAr                     String                             @map("name_ar") @db.VarChar(160)
+  normalizedSearch           String                             @map("normalized_search") @db.VarChar(320)
+  nameEn                     String?                            @map("name_en") @db.VarChar(160)
+  description                String?                            @db.VarChar(1000)
+  primaryCategoryId          String                             @map("primary_category_id") @db.Uuid
+  verificationClassification MerchantVerificationClassification @map("verification_classification")
+  state                      MerchantState                      @default(INACTIVE)
+  logoMediaRef               String?                            @map("logo_media_ref") @db.VarChar(240)
+  discoveryPriority          Int                                @default(0) @map("discovery_priority")
+  verifiedAt                 DateTime?                          @map("verified_at") @db.Timestamptz(3)
+  createdAt                  DateTime                           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                  DateTime                           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  primaryCategory            Category                           @relation("MerchantPrimaryCategory", fields: [primaryCategoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  discoveryCategories        MerchantDiscoveryCategory[]
+  branches                   MerchantBranch[]
+  products                   Product[]
+
+  @@index([verificationClassification, state, discoveryPriority, id], map: "merchants_discovery_idx")
+  @@index([primaryCategoryId], map: "merchants_primary_category_id_idx")
+  @@map("merchants")
+}
+
+model MerchantDiscoveryCategory {
+  merchantId String   @map("merchant_id") @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([merchantId, categoryId])
+  @@index([categoryId, merchantId], map: "merchant_discovery_categories_category_idx")
+  @@map("merchant_discovery_categories")
+}
+
+model MerchantBranch {
+  id                         String                               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  merchantId                 String                               @map("merchant_id") @db.Uuid
+  nameAr                     String                               @map("name_ar") @db.VarChar(160)
+  normalizedSearch           String                               @map("normalized_search") @db.VarChar(320)
+  branchCode                 String?                              @map("branch_code") @db.VarChar(60)
+  cityCode                   String                               @map("city_code") @db.VarChar(40)
+  phaseCode                  String?                              @map("phase_code") @db.VarChar(40)
+  neighborhoodCode           String?                              @map("neighborhood_code") @db.VarChar(40)
+  addressDisplayAr           String                               @map("address_display_ar") @db.VarChar(500)
+  latitude                   Decimal                              @db.Decimal(9, 6)
+  longitude                  Decimal                              @db.Decimal(9, 6)
+  location                   Unsupported("geometry(Point,4326)")?
+  timeZone                   String                               @default("Africa/Cairo") @map("time_zone") @db.VarChar(64)
+  availabilityState          BranchAvailabilityState              @default(INACTIVE) @map("availability_state")
+  minimumOrderMinor          Int                                  @default(0) @map("minimum_order_minor")
+  preparationMinMinutes      Int                                  @map("preparation_min_minutes")
+  preparationMaxMinutes      Int                                  @map("preparation_max_minutes")
+  temporaryClosedFrom        DateTime?                            @map("temporary_closed_from") @db.Timestamptz(3)
+  temporaryClosedUntil       DateTime?                            @map("temporary_closed_until") @db.Timestamptz(3)
+  temporaryClosureReasonCode String?                              @map("temporary_closure_reason_code") @db.VarChar(60)
+  supportedOrderChannels     OrderChannel[]                       @default([DELIVERY]) @map("supported_order_channels")
+  scheduleVerifiedAt         DateTime?                            @map("schedule_verified_at") @db.Timestamptz(3)
+  verifiedAt                 DateTime?                            @map("verified_at") @db.Timestamptz(3)
+  catalogVersion             String                               @default("1") @map("catalog_version") @db.VarChar(80)
+  createdAt                  DateTime                             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                  DateTime                             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  merchant                   Merchant                             @relation(fields: [merchantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  city                       City                                 @relation(fields: [cityCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  phase                      Phase?                               @relation(fields: [phaseCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  neighborhood               Neighborhood?                        @relation(fields: [neighborhoodCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  serviceZones               BranchServiceZone[]
+  openingIntervals           BranchOpeningInterval[]
+  hoursExceptions            BranchHoursException[]
+  catalogSections            CatalogSection[]
+  listings                   BranchProductListing[]
+  optionOverrides            BranchProductOptionOverride[]
+
+  @@unique([merchantId, branchCode], map: "merchant_branches_merchant_code_key")
+  @@index([merchantId, availabilityState, id], map: "merchant_branches_customer_idx")
+  @@index([cityCode, availabilityState], map: "merchant_branches_city_state_idx")
+  @@index([phaseCode], map: "merchant_branches_phase_id_idx")
+  @@index([neighborhoodCode], map: "merchant_branches_neighborhood_id_idx")
+  @@map("merchant_branches")
+}
+
+model BranchServiceZone {
+  branchId      String         @map("branch_id") @db.Uuid
+  serviceZoneId String         @map("service_zone_id") @db.Uuid
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  branch        MerchantBranch @relation(fields: [branchId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  serviceZone   ServiceZone    @relation(fields: [serviceZoneId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([branchId, serviceZoneId])
+  @@index([serviceZoneId, branchId], map: "branch_service_zones_zone_idx")
+  @@map("branch_service_zones")
+}
+
+model BranchOpeningInterval {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId       String         @map("branch_id") @db.Uuid
+  dayOfWeek      Int            @map("day_of_week")
+  opensAtMinute  Int            @map("opens_at_minute")
+  closesAtMinute Int            @map("closes_at_minute")
+  isOvernight    Boolean        @default(false) @map("is_overnight")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  branch         MerchantBranch @relation(fields: [branchId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([branchId, dayOfWeek, opensAtMinute], map: "branch_opening_intervals_lookup_idx")
+  @@map("branch_opening_intervals")
+}
+
+model BranchHoursException {
+  id        String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId  String                    @map("branch_id") @db.Uuid
+  localDate DateTime                  @map("local_date") @db.Date
+  isClosed  Boolean                   @default(false) @map("is_closed")
+  createdAt DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  branch    MerchantBranch            @relation(fields: [branchId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  intervals BranchExceptionInterval[]
+
+  @@unique([branchId, localDate], map: "branch_hours_exceptions_branch_date_key")
+  @@map("branch_hours_exceptions")
+}
+
+model BranchExceptionInterval {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  exceptionId    String               @map("exception_id") @db.Uuid
+  opensAtMinute  Int                  @map("opens_at_minute")
+  closesAtMinute Int                  @map("closes_at_minute")
+  isOvernight    Boolean              @default(false) @map("is_overnight")
+  exception      BranchHoursException @relation(fields: [exceptionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([exceptionId, opensAtMinute], map: "branch_exception_intervals_lookup_idx")
+  @@map("branch_exception_intervals")
+}
+
+model CatalogSection {
+  id           String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId     String                 @map("branch_id") @db.Uuid
+  nameAr       String                 @map("name_ar") @db.VarChar(160)
+  description  String?                @db.VarChar(500)
+  sortPosition Int                    @default(0) @map("sort_position")
+  isActive     Boolean                @default(true) @map("is_active")
+  activeFrom   DateTime?              @map("active_from") @db.Timestamptz(3)
+  activeUntil  DateTime?              @map("active_until") @db.Timestamptz(3)
+  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  branch       MerchantBranch         @relation(fields: [branchId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  listings     BranchProductListing[]
+
+  @@index([branchId, isActive, sortPosition, id], map: "catalog_sections_customer_idx")
+  @@map("catalog_sections")
+}
+
+model Product {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  merchantId       String                 @map("merchant_id") @db.Uuid
+  categoryId       String                 @map("category_id") @db.Uuid
+  nameAr           String                 @map("name_ar") @db.VarChar(200)
+  normalizedSearch String                 @map("normalized_search") @db.VarChar(400)
+  nameEn           String?                @map("name_en") @db.VarChar(200)
+  description      String?                @db.VarChar(1000)
+  mediaRef         String?                @map("media_ref") @db.VarChar(240)
+  state            ProductState           @default(INACTIVE)
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  merchant         Merchant               @relation(fields: [merchantId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  category         Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  listings         BranchProductListing[]
+  optionGroups     ProductOptionGroup[]
+
+  @@index([merchantId, state, id], map: "products_merchant_state_idx")
+  @@index([categoryId, state], map: "products_category_state_idx")
+  @@map("products")
+}
+
+model BranchProductListing {
+  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  branchId              String         @map("branch_id") @db.Uuid
+  productId             String         @map("product_id") @db.Uuid
+  sectionId             String         @map("section_id") @db.Uuid
+  priceMinor            Int            @map("price_minor")
+  currency              String         @default("EGP") @db.Char(3)
+  state                 ListingState   @default(INACTIVE)
+  catalogVersion        String         @map("catalog_version") @db.VarChar(80)
+  preparationMinMinutes Int?           @map("preparation_min_minutes")
+  preparationMaxMinutes Int?           @map("preparation_max_minutes")
+  sortPosition          Int            @default(0) @map("sort_position")
+  verifiedAt            DateTime?      @map("verified_at") @db.Timestamptz(3)
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  branch                MerchantBranch @relation(fields: [branchId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  product               Product        @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  section               CatalogSection @relation(fields: [sectionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([branchId, productId], map: "branch_product_listings_branch_product_key")
+  @@index([branchId, state, sectionId, sortPosition, id], map: "branch_product_listings_customer_idx")
+  @@index([productId, state], map: "branch_product_listings_product_state_idx")
+  @@map("branch_product_listings")
+}
+
+model ProductOptionGroup {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId         String              @map("product_id") @db.Uuid
+  nameAr            String              @map("name_ar") @db.VarChar(160)
+  selectionType     OptionSelectionType @map("selection_type")
+  minimumSelections Int                 @default(0) @map("minimum_selections")
+  maximumSelections Int                 @map("maximum_selections")
+  isRequired        Boolean             @default(false) @map("is_required")
+  sortPosition      Int                 @default(0) @map("sort_position")
+  isActive          Boolean             @default(true) @map("is_active")
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  product           Product             @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  options           ProductOption[]
+
+  @@index([productId, isActive, sortPosition, id], map: "product_option_groups_customer_idx")
+  @@map("product_option_groups")
+}
+
+model ProductOption {
+  id              String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId         String                        @map("group_id") @db.Uuid
+  nameAr          String                        @map("name_ar") @db.VarChar(160)
+  priceDeltaMinor Int                           @default(0) @map("price_delta_minor")
+  availability    OptionAvailability            @default(AVAILABLE)
+  sortPosition    Int                           @default(0) @map("sort_position")
+  createdAt       DateTime                      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  group           ProductOptionGroup            @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  branchOverrides BranchProductOptionOverride[]
+
+  @@index([groupId, availability, sortPosition, id], map: "product_options_customer_idx")
+  @@map("product_options")
+}
+
+model BranchProductOptionOverride {
+  branchId        String              @map("branch_id") @db.Uuid
+  optionId        String              @map("option_id") @db.Uuid
+  priceDeltaMinor Int?                @map("price_delta_minor")
+  availability    OptionAvailability?
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  branch          MerchantBranch      @relation(fields: [branchId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  option          ProductOption       @relation(fields: [optionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([branchId, optionId])
+  @@index([optionId], map: "branch_product_option_overrides_option_idx")
+  @@map("branch_product_option_overrides")
 }
 
 model AuditLog {
